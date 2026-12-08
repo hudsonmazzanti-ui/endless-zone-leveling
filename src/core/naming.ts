@@ -1,8 +1,7 @@
 /** Generated display names for attack slots, built from the pieces taken. */
 import type { Build, ElementId, SlotSpec } from './build';
-import { ELEMENTS } from './build';
+import { ELEMENTS, activeKitOf } from './build';
 import type { Character } from './character';
-import { KITS } from '../data/kits';
 import { UPGRADE_BY_ID } from '../data/upgrades';
 import { COMPONENTS } from '../data/components';
 
@@ -12,7 +11,7 @@ const ELEMENT_ADJ: Record<ElementId, string> = {
 const COUNT_WORDS = ['', 'Twin', 'Triple', 'Quad', 'Penta', 'Hexa', 'Myriad'];
 
 export function slotName(c: Character, b: Build, which: 'basic' | 'special'): string {
-  const kit = KITS[c.classId] ?? KITS.warrior;
+  const kit = activeKitOf(c);
   const slot: SlotSpec = b[which];
   const words: string[] = [];
 

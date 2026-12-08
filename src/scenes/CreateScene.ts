@@ -113,7 +113,7 @@ export class CreateScene extends Phaser.Scene {
         refresh();
       });
     });
-    const weaponLabel = this.add.text(ox, 446 + dy, 'Weapon', { fontFamily: FONT, fontSize: '22px', color: '#ccc' });
+    const weaponLabel = this.add.text(ox, 446 + dy, 'Starting weapon', { fontFamily: FONT, fontSize: '22px', color: '#ccc' });
     let weaponObjs: Phaser.GameObjects.GameObject[] = [];
     const drawWeapons = () => {
       for (const o of weaponObjs) o.destroy();
@@ -144,7 +144,7 @@ export class CreateScene extends Phaser.Scene {
       const kits = CLASSES[cid].kits;
       classSel.clear().lineStyle(4, 0xffffff, 1).strokeRoundedRect(ox + 56 + CLASS_ORDER.indexOf(cid) * 116 - 56, 404 + dy - 29, 112, 58, 8);
       if (kits.length > 1) sel.lineStyle(4, 0xffffff, 1).strokeRoundedRect(ox + 30 + kits.indexOf(this.kitId) * 74 - 35, 506 + dy - 35, 70, 70, 10);
-      blurb.setText(`${CLASSES[cid].name} - ${kit.name}: ${kit.blurb}`);
+      blurb.setText(`${CLASSES[cid].name} - ${kit.name}: ${kit.blurb}` + (cid === 'warrior' ? '\nSpecial swaps to your next weapon with its own strike. A new weapon unlocks every 3 levels.' : ''));
       weaponImg.setTexture(weaponTexture(this, kit.weapon)).setRotation(['bow', 'staff', 'fists'].includes(kit.weapon) ? 0 : -0.9);
       const sw = swatches.find((s) => s.c === this.color)!;
       sel.lineStyle(4, 0xffffff, 1).strokeCircle(sw.x, sw.y, 32);

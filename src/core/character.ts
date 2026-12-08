@@ -20,7 +20,8 @@ export interface Character {
   name: string;
   shape: ShapeId;
   color: number;
-  classId: string;
+  classId: string; // starting kit (sets stats and class)
+  activeKit?: string; // warriors: weapon currently in hand
   seed: number; // per-character seed for upgrade offers
   level: number;
   xp: number;

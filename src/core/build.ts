@@ -5,7 +5,7 @@
  */
 import type { Character } from './character';
 import { cloneStats, type StatBlock } from './stats';
-import { KITS, type KitAttack } from '../data/kits';
+import { KITS, type KitAttack, unlockedKits } from '../data/kits';
 import { UPGRADE_BY_ID, type Effect } from '../data/upgrades';
 import { STACKING } from '../data/balance';
 
@@ -78,11 +78,20 @@ export const diminish = (value: number, k: number): number => value * Math.pow(S
 /** Soft cap: past `cap`, extra value only counts at `rate`. */
 export const softCap = (v: number, cap: number, rate = STACKING.softCapRate): number => (v <= cap ? v : cap + (v - cap) * rate);
 
+/** The kit whose weapon is in hand: the active (unlocked) one, else the starting kit. */
+export function activeKitOf(c: Character) {
+  const start = KITS[c.classId] ? c.classId : 'warrior';
+  const a = c.activeKit;
+  return KITS[a && unlockedKits(start, c.level).includes(a) ? a : start];
+}
+
 export function computeBuild(c: Character): Build {
-  const kit = KITS[c.classId] ?? KITS.warrior;
-  const stats = cloneStats(kit.baseStats);
+  // Stats come from the starting kit; the weapon in hand (warrior swaps) sets the attacks.
+  const base = KITS[c.classId] ?? KITS.warrior;
+  const kit = activeKitOf(c);
+  const stats = cloneStats(base.baseStats);
   const lv = c.level - 1;
-  for (const [k, v] of Object.entries(kit.growthPerLevel)) stats[k as keyof StatBlock] += (v as number) * lv;
+  for (const [k, v] of Object.entries(base.growthPerLevel)) stats[k as keyof StatBlock] += (v as number) * lv;
 
   const build: Build = {
     kitId: kit.id,

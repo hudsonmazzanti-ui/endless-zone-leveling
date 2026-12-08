@@ -7,9 +7,9 @@ Play: https://hudsonmazzanti-ui.github.io/endless-zone-leveling/
 
 ## Controls
 
-- **Touch (one hand):** drag anywhere to move (a joystick appears under your thumb), tap the left half to
-  jump, tap the right half for the special, flick up while dragging to jump. The basic attack fires on its own
-  when an enemy is in reach. Pause button top right. Drag down to drop through a platform or climb down.
+- **Touch (two hands):** hold the left or right side of the play area to run that way (slide up/down while
+  holding to climb ladders or drop through platforms). Big Jump and Special buttons sit in the panel below.
+  The basic attack fires on its own when an enemy is in reach. Pause button top right.
 - **Keyboard:** arrows or WASD move, Space jump, J attack, K special, Esc pause, ` (backquote) dev panel.
 - **Dev panel:** backquote, or tap the zone number 5 times quickly. Shows FPS, clear time, kills/min, DPS;
   buttons for +1 level, zone jumps, reroll offer, +50 upgrades (stress test), and a test bot.

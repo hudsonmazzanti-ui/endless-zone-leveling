@@ -17,6 +17,7 @@ import type { Enemy } from '../entities/Enemy';
 import type { LevelData } from '../core/level';
 import { Autoplay } from '../systems/Autoplay';
 import { controlsBand } from '../ui/layout';
+import { KITS, unlockedKits } from '../data/kits';
 
 /** Values the HUD reads each frame. */
 export interface HudState {
@@ -84,6 +85,7 @@ export class GameScene extends Phaser.Scene {
     this.combat = new Combat(this, this.player, this.enemies, this.fx, {
       onKill: (e) => this.onKill(e),
       onPlayerDeath: () => this.onDeath(),
+      onSwap: () => this.swapWeapon(),
     });
     this.player.onJump = () => this.combat.onJump();
     this.player.onPound = (x, y) => this.combat.onPound(x, y);
@@ -261,6 +263,7 @@ export class GameScene extends Phaser.Scene {
   gainXp(amount: number): void {
     const c = this.character;
     c.xp += amount;
+    const levelBefore = c.level;
     let leveled = false;
     while (c.xp >= xpToNext(c.level)) {
       c.xp -= xpToNext(c.level);
@@ -269,6 +272,9 @@ export class GameScene extends Phaser.Scene {
       leveled = true;
     }
     if (leveled) {
+      const before = unlockedKits(c.classId, levelBefore).length;
+      const now = unlockedKits(c.classId, c.level);
+      if (now.length > before) this.banner(`NEW WEAPON: ${KITS[now[now.length - 1]].name.toUpperCase()}! (Special swaps)`);
       this.refreshBuild(false);
       this.combat.hp = this.build.stats.maxHp;
       this.combat.mp = this.build.stats.maxMana;
@@ -277,6 +283,17 @@ export class GameScene extends Phaser.Scene {
       autosave();
       this.time.delayedCall(250, () => this.openLevelUp());
     }
+  }
+
+  /** Warrior special: switch to the next unlocked weapon. */
+  swapWeapon(): void {
+    const c = this.character;
+    const list = unlockedKits(c.classId, c.level);
+    if (list.length < 2) return;
+    const cur = this.build.kitId;
+    c.activeKit = list[(list.indexOf(cur) + 1) % list.length];
+    this.refreshBuild(false);
+    this.fx.text(this.player.x, this.player.y - 60, KITS[c.activeKit].name, '#ffffff', 22);
   }
 
   openLevelUp(): void {

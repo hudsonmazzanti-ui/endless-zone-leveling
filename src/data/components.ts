@@ -22,11 +22,11 @@ export interface ComponentDef {
 }
 
 export const COMPONENTS: Record<string, ComponentDef> = {
-  swing: { id: 'swing', name: 'Sword swing', kind: 'melee', damage: 1, radius: 78, noun: 'Blade' },
-  thrust: { id: 'thrust', name: 'Spear thrust', kind: 'melee', damage: 1.05, radius: 128, arc: 0.32, noun: 'Lance' },
-  chop: { id: 'chop', name: 'Axe chop', kind: 'melee', damage: 1.55, radius: 88, arc: 1.25, noun: 'Axe' },
-  stab: { id: 'stab', name: 'Dagger stab', kind: 'melee', damage: 0.62, radius: 62, arc: 0.75, noun: 'Fangs' },
-  smash: { id: 'smash', name: 'Hammer smash', kind: 'melee', damage: 1.85, radius: 84, arc: 1.0, noun: 'Maul' },
+  swing: { id: 'swing', name: 'Sword swing', kind: 'melee', damage: 1.35, radius: 112, noun: 'Blade' },
+  thrust: { id: 'thrust', name: 'Spear thrust', kind: 'melee', damage: 1.4, radius: 175, arc: 0.36, noun: 'Lance' },
+  chop: { id: 'chop', name: 'Axe chop', kind: 'melee', damage: 2.0, radius: 118, arc: 1.3, noun: 'Axe' },
+  stab: { id: 'stab', name: 'Dagger stab', kind: 'melee', damage: 0.8, radius: 88, arc: 0.8, noun: 'Fangs' },
+  smash: { id: 'smash', name: 'Hammer smash', kind: 'melee', damage: 2.5, radius: 120, arc: 1.1, noun: 'Maul' },
   whirl: { id: 'whirl', name: 'Whirlwind', kind: 'sweep', damage: 2.4, radius: 155, noun: 'Whirlwind' },
   javelin: { id: 'javelin', name: 'Javelin', kind: 'projectile', damage: 2.3, radius: 16, speed: 820, range: 820, pierce: 3, weaponSprite: true, noun: 'Javelin' },
   knife: { id: 'knife', name: 'Throwing knife', kind: 'projectile', damage: 0.75, radius: 10, speed: 760, range: 560, pierce: 0, spin: true, weaponSprite: true, noun: 'Knives' },

@@ -14,6 +14,8 @@ import { shapeTexture } from './Shapes';
 export interface CombatEvents {
   onKill: (e: Enemy) => void;
   onPlayerDeath: () => void;
+  /** Warrior special: swap to the next unlocked weapon (the scene rebuilds the build). */
+  onSwap?: () => void;
 }
 
 /**
@@ -96,7 +98,10 @@ export class Combat {
     };
     this.player.horns = !!b.flags.minotaur;
     if (b.flags.companion && !this.companion) {
-      this.companion = this.scene.add.image(this.player.x, this.player.y, shapeTexture(this.scene, 'star', 0xfff59d, 12, 0x000000, 2)).setDepth(49);
+      const hawk = b.weapon === 'bow';
+      this.companion = this.scene.add
+        .image(this.player.x, this.player.y, hawk ? shapeTexture(this.scene, 'triangle', 0xc8813a, 13, 0x000000, 2) : shapeTexture(this.scene, 'star', 0xfff59d, 12, 0x000000, 2))
+        .setDepth(49);
       this.compX = this.player.x;
       this.compY = this.player.y;
     }
@@ -285,11 +290,20 @@ export class Combat {
     this.mp -= b.special.manaCost;
     this.specialCharges--;
     if (this.specialCd <= 0) this.specialCd = b.special.cooldown;
-    const p = this.player;
     if (b.flags.focus) {
       this.enterFocus();
       return true;
     }
+    if (b.flags.weaponSwap && this.events.onSwap) {
+      // Swap first, then strike with the new weapon's own swap attack.
+      this.events.onSwap();
+      return this.castSpecial(this.build);
+    }
+    return this.castSpecial(b);
+  }
+
+  private castSpecial(b: Build): boolean {
+    const p = this.player;
     const cast = () => {
       if (b.swingAnim) p.swing(0.32, true);
       else p.recoil();
