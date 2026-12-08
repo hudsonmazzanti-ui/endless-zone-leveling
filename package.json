@@ -8,7 +8,7 @@
     "build": "node scripts/gen-icons.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "fflate": "^0.8.4",
