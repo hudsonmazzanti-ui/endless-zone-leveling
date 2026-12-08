@@ -23,7 +23,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.input.once('pointerup', () => {
       enterFullscreenLandscape();
-      tap.setText('Stage 1: setup complete');
+      this.scene.start('Game');
     });
   }
 }

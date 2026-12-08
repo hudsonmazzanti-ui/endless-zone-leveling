@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { registerSW } from 'virtual:pwa-register';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
+import { GameScene } from './scenes/GameScene';
+import { UIScene } from './scenes/UIScene';
+import { PauseScene } from './scenes/PauseScene';
 
 registerSW({ immediate: true });
 
@@ -23,7 +26,7 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
   fps: { target: 60 },
   render: { antialias: true, powerPreference: 'high-performance' },
-  scene: [BootScene, TitleScene],
+  scene: [BootScene, TitleScene, GameScene, UIScene, PauseScene],
 });
 
 // Expose for debugging in the console.
