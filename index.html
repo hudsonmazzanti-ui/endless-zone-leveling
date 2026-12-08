@@ -49,7 +49,7 @@
     <div id="rotate" class="overlay">
       <div class="phone"></div>
       <p>Rotate your phone to landscape</p>
-      <button id="rotate-skip" type="button">Play anyway</button>
+      <button id="rotate-skip" type="button">Tap anywhere to play anyway</button>
     </div>
     <div id="recover" class="overlay">
       <p id="recover-msg">The game didn't finish loading.</p>
@@ -73,7 +73,7 @@
           el.addEventListener('touchend', go);
           el.addEventListener('click', go);
         }
-        onTap('rotate-skip', function () { skipped = true; check(); });
+        onTap('rotate', function () { skipped = true; check(); });
         window.addEventListener('resize', check);
         window.addEventListener('orientationchange', function () { setTimeout(check, 250); });
         setInterval(check, 1000);

@@ -14,6 +14,8 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
+      // We register the worker ourselves (src/main.ts) so an update never reloads the page mid-tap.
+      injectRegister: null,
       includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon.png'],
       manifest: {
         name: 'Endless Zone Leveling',
@@ -32,7 +34,18 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        // The page itself is NOT precached: it always comes from the network when online,
+        // so a phone can never get stuck on an old cached version. Offline falls back to the
+        // last copy we saw.
+        globPatterns: ['**/*.{js,css,png,svg,webmanifest}'],
+        navigateFallback: null,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'ezl-pages', networkTimeoutSeconds: 4 },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),

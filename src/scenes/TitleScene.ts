@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { enterFullscreenLandscape } from '../core/platform';
 
 declare const __BUILD_ID__: string;
+
+const report = (msg: string) => (window as unknown as { __reportError?: (m: string) => void }).__reportError?.(msg);
 
 export class TitleScene extends Phaser.Scene {
   private started = false;
@@ -51,11 +52,23 @@ export class TitleScene extends Phaser.Scene {
 
   private begin(): void {
     if (this.started) return;
-    // Ignore taps while the rotate screen is still up.
-    if (document.body.classList.contains('portrait')) return;
     this.started = true;
-    enterFullscreenLandscape();
-    // Defer one tick so the tap that started us doesn't also press a slot button.
-    this.time.delayedCall(50, () => this.scene.start('Slots'));
+    const frame = this.game.loop.frame;
+    // Defer a moment so the tap that started us doesn't also press a slot button.
+    window.setTimeout(() => {
+      try {
+        this.scene.start('Slots');
+      } catch (e) {
+        report(`Start failed: ${(e as Error)?.message ?? e}`);
+      }
+    }, 60);
+    // Watchdog: if the game hasn't moved on, say so on screen instead of silently doing nothing.
+    window.setTimeout(() => {
+      if (this.scene.isActive('Title')) {
+        const frames = this.game.loop.frame - frame;
+        report(`Tap seen but the game did not move on (frames ${frames}, renderer ${this.game.renderer.type === Phaser.WEBGL ? 'webgl' : 'canvas'})`);
+        this.started = false;
+      }
+    }, 2500);
   }
 }

@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { registerSW } from 'virtual:pwa-register';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
@@ -10,7 +9,14 @@ import { BuildScene } from './scenes/BuildScene';
 import { SlotsScene } from './scenes/SlotsScene';
 import { CreateScene } from './scenes/CreateScene';
 
-registerSW({ immediate: true });
+// Offline support. Registered by hand and never reloads the page; new versions take over quietly.
+try {
+  if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => undefined);
+  }
+} catch {
+  // Offline play is optional.
+}
 
 export const GAME_HEIGHT = 720;
 export const GAME_WIDTH = 1280;
