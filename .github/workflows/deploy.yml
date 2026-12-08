@@ -38,5 +38,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # While the repo's Pages source is still "Deploy from a branch", GitHub also publishes the
+      # raw source a few seconds after this build, which breaks the site. Waiting makes this
+      # (working) build land last. Safe to remove once Pages source is set to GitHub Actions.
+      - run: sleep 120
       - id: deployment
         uses: actions/deploy-pages@v4
