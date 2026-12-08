@@ -10,8 +10,18 @@ const buildId = (process.env.GITHUB_SHA ?? 'local').slice(0, 7);
 export default defineConfig({
   base,
   define: { __BUILD_ID__: JSON.stringify(buildId) },
-  build: { target: 'es2020', chunkSizeWarningLimit: 2000 },
+  build: {
+    target: 'es2020',
+    chunkSizeWarningLimit: 2000,
+    // Fixed file names (no content hash). GitHub Pages lets browsers and its CDN cache the page
+    // for up to 10 minutes; with hashed names a cached page could point at a script that no
+    // longer exists after a deploy, and the game would never load.
+    rollupOptions: {
+      output: { entryFileNames: 'assets/game.js', chunkFileNames: 'assets/[name].js', assetFileNames: 'assets/[name][extname]' },
+    },
+  },
   plugins: [
+    { name: 'build-id-in-html', transformIndexHtml: (html: string) => html.replace(/__BUILD_ID__/g, buildId) },
     VitePWA({
       registerType: 'autoUpdate',
       // We register the worker ourselves (src/main.ts) so an update never reloads the page mid-tap.

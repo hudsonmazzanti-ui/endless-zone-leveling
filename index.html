@@ -63,8 +63,10 @@
         var taps = 0, tag = document.getElementById('tag');
         function drawTag() {
           var sc = window.game && window.game.scene && window.game.scene.getScenes ? window.game.scene.getScenes(true).map(function (x) { return x.scene.key; }).join(',') : 'loading';
-          tag.textContent = (window.__BUILD_ID__ || '') + ' · taps ' + taps + ' · ' + sc;
+          tag.textContent = 'build __BUILD_ID__ · taps ' + taps + ' · ' + sc;
           tag.style.display = /Game|UI/.test(sc) ? 'none' : 'block';
+          // A slow connection can trip the 'didn't load' notice; clear it once the game is up.
+          if (sc !== 'loading' && !errors.length) document.body.classList.remove('stuck');
         }
         window.addEventListener('touchstart', function () { taps++; drawTag(); }, { passive: true, capture: true });
         window.addEventListener('mousedown', function () { taps++; drawTag(); }, { capture: true });
@@ -72,8 +74,13 @@
 
         // If the game never starts (for example a stale offline copy), offer a clean reload.
         setTimeout(function () {
-          if (!(window.game && window.game.scene)) document.body.classList.add('stuck');
-        }, 10000);
+          if (!(window.game && window.game.scene) && !errors.length) {
+            drawTag();
+            document.getElementById('recover-detail').textContent = 'Details: ' + tag.textContent + ', ' + window.innerWidth + 'x' + window.innerHeight +
+              (navigator.serviceWorker && navigator.serviceWorker.controller ? ', offline copy on' : '');
+            document.body.classList.add('stuck');
+          }
+        }, 12000);
         // Any error while starting shows on screen, so a screenshot tells us what broke.
         var errors = [];
         function report(msg) {
@@ -84,9 +91,23 @@
           document.body.classList.add('stuck');
         }
         window.__reportError = report;
+        // Fresh copy of the page that skips every cache (browser, CDN and offline copy).
+        function freshReload() {
+          location.replace(location.pathname + '?r=' + Date.now());
+        }
         window.addEventListener('error', function (e) {
+          var el = e.target;
+          if (el && el !== window && (el.src || el.href)) {
+            // A file failed to load (e.g. a cached page pointing at an old game file).
+            // Try once, automatically, with a cache-skipping reload.
+            var tried = false;
+            try { tried = sessionStorage.getItem('ezl-retried') === '1'; sessionStorage.setItem('ezl-retried', '1'); } catch (x) {}
+            if (!tried) { freshReload(); return; }
+            report('Could not load ' + String(el.src || el.href).split('/').pop() + ' (check your connection)');
+            return;
+          }
           report((e.message || 'Load error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
-        });
+        }, true);
         window.addEventListener('unhandledrejection', function (e) {
           var r = e.reason; report('Promise: ' + (r && r.message ? r.message : r));
         });
@@ -99,7 +120,7 @@
           if (window.caches) jobs.push(caches.keys().then(function (ks) {
             return Promise.all(ks.map(function (k) { return caches.delete(k); }));
           }));
-          Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+          Promise.all(jobs).then(freshReload, freshReload);
         });
       })();
     </script>

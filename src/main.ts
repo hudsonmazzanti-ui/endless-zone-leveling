@@ -39,8 +39,11 @@ const game = new Phaser.Game({
   scene: [BootScene, SlotsScene, CreateScene, GameScene, UIScene, PauseScene, LevelUpScene, BuildScene],
 });
 
-declare const __BUILD_ID__: string;
-(window as unknown as { __BUILD_ID__: string }).__BUILD_ID__ = `build ${__BUILD_ID__}`;
+try {
+  sessionStorage.removeItem('ezl-retried');
+} catch {
+  // storage may be blocked
+}
 
 // Expose for debugging in the console.
 (window as unknown as { game: Phaser.Game }).game = game;
