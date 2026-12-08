@@ -9,7 +9,7 @@ import { Enemies } from '../systems/Enemies';
 import { Effects } from '../systems/Effects';
 import { Combat } from '../systems/Combat';
 import { makeBossBrain } from '../systems/Boss';
-import { computeBuild, type Build } from '../core/build';
+import { computeBuild, weaponsOf, type Build } from '../core/build';
 import { newCharacter, respawnLevel, type Character } from '../core/character';
 import { autosave, session, startSession } from '../core/session';
 import { xpFalloff, xpToNext } from '../data/balance';
@@ -288,7 +288,7 @@ export class GameScene extends Phaser.Scene {
   /** Warrior special: switch to the next unlocked weapon. */
   swapWeapon(): void {
     const c = this.character;
-    const list = unlockedKits(c.classId, c.level);
+    const list = weaponsOf(c);
     if (list.length < 2) return;
     const cur = this.build.kitId;
     c.activeKit = list[(list.indexOf(cur) + 1) % list.length];

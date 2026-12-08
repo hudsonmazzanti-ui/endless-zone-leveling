@@ -55,10 +55,11 @@ export const classOfKit = (kitId: string): ClassId => KITS[kitId]?.classId ?? 'w
 export const WEAPON_UNLOCK_EVERY = 3;
 
 /** Weapons this character can use: the starting one first, then the class's others in order. */
-export function unlockedKits(startKit: string, level: number): string[] {
+export function unlockedKits(startKit: string, level: number, all = false): string[] {
   const kits = CLASSES[classOfKit(startKit)].kits;
   if (kits.length < 2) return [startKit];
   const order = [startKit, ...kits.filter((k) => k !== startKit)];
+  if (all) return order;
   return order.slice(0, Math.min(order.length, 1 + Math.floor(level / WEAPON_UNLOCK_EVERY)));
 }
 

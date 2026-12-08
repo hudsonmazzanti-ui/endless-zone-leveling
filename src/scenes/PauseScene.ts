@@ -1,3 +1,4 @@
+import { classTitle } from '../core/upgrades';
 import Phaser from 'phaser';
 import { makeButton, FONT, copyText, toast } from '../ui/widgets';
 import type { GameScene } from './GameScene';
@@ -17,7 +18,7 @@ export class PauseScene extends Phaser.Scene {
     this.add.rectangle(0, 0, width, height, 0x000000, 0.72).setOrigin(0).setInteractive();
     this.add.text(width / 2, 50, 'PAUSED', { fontFamily: FONT, fontSize: '48px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
     this.add
-      .text(width / 2, 100, `${c.name}  ·  Lv ${c.level}  ·  Zone ${g.worldLevel}  ·  Furthest ${c.furthestLevel}`, { fontFamily: FONT, fontSize: '20px', color: '#bbb', align: 'center', wordWrap: { width: width - 40 } })
+      .text(width / 2, 100, `${c.name} (${classTitle(c)})  ·  Lv ${c.level}  ·  Zone ${g.worldLevel}  ·  Furthest ${c.furthestLevel}`, { fontFamily: FONT, fontSize: '20px', color: '#bbb', align: 'center', wordWrap: { width: width - 40 } })
       .setOrigin(0.5);
     this.add
       .text(width / 2, 136, `Attack: ${slotName(c, g.build, 'basic')}\nSpecial: ${slotName(c, g.build, 'special')}`, {

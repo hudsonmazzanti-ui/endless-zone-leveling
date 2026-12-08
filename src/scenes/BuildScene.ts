@@ -1,3 +1,4 @@
+import { classTitle } from '../core/upgrades';
 import Phaser from 'phaser';
 import { FONT, makeButton, copyText, toast } from '../ui/widgets';
 import { session } from '../core/session';
@@ -7,7 +8,6 @@ import { slotName } from '../core/naming';
 import { buildSummary, groupedUpgrades, statLines } from '../core/summary';
 import { Attacks } from '../systems/Attacks';
 import { shapeTexture, weaponTexture } from '../systems/Shapes';
-import { CLASSES, classOfKit } from '../data/kits';
 import type { Enemy } from '../entities/Enemy';
 
 /** Shows the character's build, a live attack preview, every pick in order, and a share button. */
@@ -54,7 +54,7 @@ export class BuildScene extends Phaser.Scene {
 
     const style = { fontFamily: FONT, color: '#fff' };
     this.add.text(36, 30, `${c.name}`, { ...style, fontSize: '28px', fontStyle: 'bold' });
-    this.add.text(36, 64, `${CLASSES[classOfKit(c.classId)].name} · Lv ${c.level} · furthest zone ${c.furthestLevel}`, { ...style, fontSize: '16px', color: '#aaa' });
+    this.add.text(36, 64, `${classTitle(c)} · Lv ${c.level} · furthest zone ${c.furthestLevel}`, { ...style, fontSize: '16px', color: '#aaa' });
     const n1 = this.add.text(20, 260, `Attack: ${slotName(c, this.b, 'basic')}`, { ...style, fontSize: '18px', color: '#ffd54f', wordWrap: { width: lw } });
     const n2 = this.add.text(20, n1.y + n1.height + 4, `Special: ${slotName(c, this.b, 'special')}`, { ...style, fontSize: '18px', color: '#ce93d8', wordWrap: { width: lw } });
     const sy = n2.y + n2.height + 10;

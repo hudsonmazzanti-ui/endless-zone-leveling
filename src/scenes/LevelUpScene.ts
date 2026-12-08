@@ -6,8 +6,8 @@ import { UPGRADE_BY_ID } from '../data/upgrades';
 import { autosave } from '../core/session';
 import { isPortrait } from '../ui/layout';
 
-const CAT_COLORS: Record<string, number> = { stat: 0x2e7d32, modifier: 0x1565c0, component: 0x6a1b9a, milestone: 0xc77800 };
-const CAT_LABEL: Record<string, string> = { stat: 'STAT', modifier: 'MODIFIER', component: 'NEW PIECE', milestone: 'MILESTONE' };
+const CAT_COLORS: Record<string, number> = { subclass: 0xd4a017, stat: 0x2e7d32, modifier: 0x1565c0, component: 0x6a1b9a, milestone: 0xc77800 };
+const CAT_LABEL: Record<string, string> = { subclass: 'SUBCLASS', stat: 'STAT', modifier: 'MODIFIER', component: 'NEW PIECE', milestone: 'MILESTONE' };
 
 /** Pauses the game and shows three upgrade cards. The player must pick one. */
 export class LevelUpScene extends Phaser.Scene {
@@ -56,12 +56,12 @@ export class LevelUpScene extends Phaser.Scene {
     add(this.add.rectangle(0, 0, width, height, 0x000000, 0.7).setOrigin(0).setInteractive());
     add(
       this.add
-        .text(width / 2, 50, milestone ? `MILESTONE - LEVEL ${this.forLevel}` : `LEVEL ${this.forLevel}`, {
+        .text(width / 2, 50, this.offers.some((o) => UPGRADE_BY_ID[o.id]?.subclass) ? 'CHOOSE YOUR SUBCLASS' : milestone ? `MILESTONE - LEVEL ${this.forLevel}` : `LEVEL ${this.forLevel}`, {
           fontFamily: FONT, fontSize: '44px', fontStyle: 'bold', color: milestone ? '#ffb300' : '#ffd54f', stroke: '#000', strokeThickness: 6,
         })
         .setOrigin(0.5),
     );
-    add(this.add.text(width / 2, 96, 'Choose one upgrade', { fontFamily: FONT, fontSize: '22px', color: '#ddd' }).setOrigin(0.5));
+    add(this.add.text(width / 2, 96, this.offers.some((o) => UPGRADE_BY_ID[o.id]?.subclass) ? 'Specialize! This choice is permanent' : 'Choose one upgrade', { fontFamily: FONT, fontSize: '22px', color: '#ddd' }).setOrigin(0.5));
 
     const n = this.offers.length;
     const portrait = isPortrait(this);
@@ -74,12 +74,13 @@ export class LevelUpScene extends Phaser.Scene {
       const piece = UPGRADE_BY_ID[offer.id];
       const x = portrait ? width / 2 : width / 2 - total / 2 + cw / 2 + i * (cw + gap);
       const y = portrait ? 140 + ch / 2 + i * (ch + gap) : 130 + ch / 2;
-      const color = CAT_COLORS[piece.category] ?? 0x444444;
+      const cat = piece.subclass ? 'subclass' : piece.category;
+      const color = CAT_COLORS[cat] ?? 0x444444;
       const bg = add(this.add.graphics());
       bg.fillStyle(0x16162a, 0.97).fillRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 18);
       bg.fillStyle(color, 1).fillRoundedRect(x - cw / 2, y - ch / 2, cw, 40, { tl: 18, tr: 18, bl: 0, br: 0 });
       bg.lineStyle(3, color, 1).strokeRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 18);
-      add(this.add.text(x, y - ch / 2 + 20, CAT_LABEL[piece.category] ?? '', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5));
+      add(this.add.text(x, y - ch / 2 + 20, CAT_LABEL[cat] ?? '', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5));
       const owned = countTaken(c, offer.id);
       if (portrait) {
         // Name and description on the left, Take button on the right.

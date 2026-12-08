@@ -15,6 +15,7 @@ import { TRIGGER_PIECES } from './upgrades/triggers';
 import { MILESTONE_PIECES } from './upgrades/milestones';
 import { MOVEMENT_PIECES } from './upgrades/movement';
 import { CLASS_PIECES } from './upgrades/classes';
+import { SUBCLASS_PIECES } from './upgrades/subclasses';
 
 export type Category = 'stat' | 'modifier' | 'component' | 'milestone';
 export type SlotTarget = 'basic' | 'special' | 'both';
@@ -62,6 +63,7 @@ export interface UpgradePiece {
   nameWords?: { prefix?: string; noun?: string };
   slot?: SlotTarget; // which slot it builds (for grouping on the build screen)
   classes?: string[]; // only offered to these classes (warrior, archer, wizard, brawler)
+  subclass?: boolean; // a level-50 subclass choice
   retired?: boolean; // kept so old saves still apply it, never offered again
 }
 
@@ -75,6 +77,7 @@ export const UPGRADES: UpgradePiece[] = [
   ...SPECIAL_PIECES,
   ...TRIGGER_PIECES,
   ...MILESTONE_PIECES,
+  ...SUBCLASS_PIECES,
 ];
 
 export const UPGRADE_BY_ID: Record<string, UpgradePiece> = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));

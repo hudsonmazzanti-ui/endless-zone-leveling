@@ -82,7 +82,13 @@ export const softCap = (v: number, cap: number, rate = STACKING.softCapRate): nu
 export function activeKitOf(c: Character) {
   const start = KITS[c.classId] ? c.classId : 'warrior';
   const a = c.activeKit;
-  return KITS[a && unlockedKits(start, c.level).includes(a) ? a : start];
+  return KITS[a && weaponsOf(c).includes(a) ? a : start];
+}
+
+/** Weapons this character can swap between (Weaponmaster unlocks them all). */
+export function weaponsOf(c: Character): string[] {
+  const start = KITS[c.classId] ? c.classId : 'warrior';
+  return unlockedKits(start, c.level, c.upgrades.some((u) => u.id === 'sub_weaponmaster'));
 }
 
 export function computeBuild(c: Character): Build {

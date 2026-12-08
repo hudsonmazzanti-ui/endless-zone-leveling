@@ -6,7 +6,8 @@ import { Rng, hashSeed } from './rng';
 import { UPGRADES, UPGRADE_BY_ID, type UpgradePiece } from '../data/upgrades';
 import { COMPONENTS } from '../data/components';
 import { LEVELING, OFFERS } from '../data/balance';
-import { classOfKit } from '../data/kits';
+import { classOfKit, CLASSES } from '../data/kits';
+import { SUBCLASS_LEVEL } from '../data/upgrades/subclasses';
 
 export interface Offer {
   id: string;
@@ -94,7 +95,12 @@ function categoryOf(p: UpgradePiece): 'stat' | 'modifier' | 'component' | 'miles
  */
 export function generateOffer(c: Character, b: Build, forLevel: number): Offer[] {
   const rng = new Rng(hashSeed(c.seed, forLevel, c.rerolls, 'offer'));
-  const eligible = UPGRADES.filter((p) => meetsRequirements(p, c, b));
+  // Level 50+: the next milestone offers the class's subclasses until one is chosen.
+  if (forLevel >= SUBCLASS_LEVEL && isMilestoneLevel(forLevel) && !b.flags.subclass) {
+    const subs = UPGRADES.filter((p) => p.subclass && meetsRequirements(p, c, b));
+    if (subs.length) return subs.slice(0, OFFERS.cards).map((p) => ({ id: p.id, rolls: rollPiece(p, rng) }));
+  }
+  const eligible = UPGRADES.filter((p) => !p.subclass && meetsRequirements(p, c, b));
   const picked: UpgradePiece[] = [];
   const take = (pool: UpgradePiece[]) => {
     const left = pool.filter((p) => !picked.includes(p));
@@ -131,6 +137,18 @@ export function describe(id: string, rolls: Record<string, number>): string {
     if (pctSign) return `${Math.round(v * 1000) / 10}%`;
     return Number.isInteger(v) ? `${v}` : `${Math.round(v * 10) / 10}`;
   });
+}
+
+/** The chosen subclass's name, if any. */
+export function subclassName(c: Character): string | null {
+  for (const u of c.upgrades) if (UPGRADE_BY_ID[u.id]?.subclass) return UPGRADE_BY_ID[u.id].name;
+  return null;
+}
+
+/** "Warrior" or "Warrior · Paladin". */
+export function classTitle(c: Character): string {
+  const sub = subclassName(c);
+  return CLASSES[classOfKit(c.classId)].name + (sub ? ` · ${sub}` : '');
 }
 
 export function takeOffer(c: Character, offer: Offer, level: number): TakenUpgrade {

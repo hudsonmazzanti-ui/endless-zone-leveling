@@ -34,3 +34,28 @@ describe('monk upgrades', () => {
     }
   });
 });
+
+describe('subclasses', () => {
+  for (const kit of ['warrior', 'bow', 'staff', 'fists']) {
+    it(`${kit}: level 50 offers three subclasses, then their upgrades appear`, () => {
+      const c = newCharacter('Test', 'circle', 0xffffff, kit);
+      c.level = 50;
+      const offers = generateOffer(c, computeBuild(c), 50);
+      expect(offers.length).toBe(3);
+      for (const o of offers) expect(UPGRADE_BY_ID[o.id].subclass).toBe(true);
+      takeOffer(c, offers[0], 50);
+      const sub = offers[0].id.replace('sub_', '');
+      let seen = 0;
+      for (let lvl = 51; lvl <= 70; lvl++) {
+        c.level = lvl;
+        const o2 = generateOffer(c, computeBuild(c), lvl);
+        for (const o of o2) {
+          expect(UPGRADE_BY_ID[o.id].subclass).toBeFalsy();
+          if (o.id.startsWith(`s_${sub}_`)) seen++;
+        }
+        takeOffer(c, o2[0], lvl);
+      }
+      expect(seen).toBeGreaterThan(5);
+    });
+  }
+});

@@ -1,3 +1,4 @@
+import { classTitle } from '../core/upgrades';
 import Phaser from 'phaser';
 import { FONT, makeButton, toast } from '../ui/widgets';
 import { SLOT_COUNT, deleteSlot, importCode, loadMeta, loadSlot, saveMeta, saveSlot, SaveCodeError } from '../core/save';
@@ -5,7 +6,7 @@ import { startSession } from '../core/session';
 import { shapeTexture } from '../systems/Shapes';
 import { isStandalone } from '../core/platform';
 import { installPrompt } from '../core/install';
-import { KITS, CLASSES, classOfKit } from '../data/kits';
+import { KITS } from '../data/kits';
 import { isPortrait } from '../ui/layout';
 
 /** Three save slots: Play, New, Delete (with confirm), Build, and Import save code. */
@@ -48,7 +49,7 @@ export class SlotsScene extends Phaser.Scene {
         this.add.image(x, y - ch / 2 + 90, shapeTexture(this, c.shape, c.color, 34, 0x0b0b1a, 3));
         this.add.text(x, y - ch / 2 + 150, c.name, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5);
         this.add
-          .text(x, y - ch / 2 + 186, `${CLASSES[classOfKit(c.classId)].name} · ${KITS[c.classId]?.name ?? 'Sword'}\nLevel ${c.level}\nFurthest zone ${c.furthestLevel}`, { fontFamily: FONT, fontSize: '18px', color: '#bbb', align: 'center' })
+          .text(x, y - ch / 2 + 186, `${classTitle(c)} · ${KITS[c.classId]?.name ?? 'Sword'}\nLevel ${c.level}\nFurthest zone ${c.furthestLevel}`, { fontFamily: FONT, fontSize: '18px', color: '#bbb', align: 'center' })
           .setOrigin(0.5, 0);
         const by = y + ch / 2 - 130;
         makeButton(this, x, by, cw - 40, 54, 'Play', () => this.play(i), { color: 0x2e7d32 });
@@ -95,7 +96,7 @@ export class SlotsScene extends Phaser.Scene {
       if (c) {
         this.add.image(x0 + 80, y0 + 34 + (ch - 110) / 2, shapeTexture(this, c.shape, c.color, 36, 0x0b0b1a, 3));
         this.add.text(x0 + 160, y0 + 40, c.name, { fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#fff' });
-        this.add.text(x0 + 160, y0 + 84, `${CLASSES[classOfKit(c.classId)].name} · ${KITS[c.classId]?.name ?? 'Sword'}\nLevel ${c.level} · furthest zone ${c.furthestLevel}`, {
+        this.add.text(x0 + 160, y0 + 84, `${classTitle(c)} · ${KITS[c.classId]?.name ?? 'Sword'}\nLevel ${c.level} · furthest zone ${c.furthestLevel}`, {
           fontFamily: FONT, fontSize: '20px', color: '#bbb', lineSpacing: 4,
         });
         const inner = cw - 32;
