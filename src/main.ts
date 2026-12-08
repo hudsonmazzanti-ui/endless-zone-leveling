@@ -1,0 +1,30 @@
+import Phaser from 'phaser';
+import { registerSW } from 'virtual:pwa-register';
+import { BootScene } from './scenes/BootScene';
+import { TitleScene } from './scenes/TitleScene';
+
+registerSW({ immediate: true });
+
+export const GAME_HEIGHT = 720;
+export const GAME_WIDTH = 1280;
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  backgroundColor: '#14142b',
+  width: GAME_WIDTH,
+  height: GAME_HEIGHT,
+  scale: {
+    // EXPAND keeps the height at 720 and widens the view on long phones.
+    mode: Phaser.Scale.EXPAND,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  input: { activePointers: 4 },
+  physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
+  fps: { target: 60 },
+  render: { antialias: true, powerPreference: 'high-performance' },
+  scene: [BootScene, TitleScene],
+});
+
+// Expose for debugging in the console.
+(window as unknown as { game: Phaser.Game }).game = game;
