@@ -2,10 +2,13 @@ import Phaser from 'phaser';
 import { TouchControls } from '../input/TouchControls';
 import { touchInput } from '../input/InputState';
 import { isTouchDevice } from '../core/platform';
+import { Hud } from '../ui/Hud';
+import type { GameScene } from './GameScene';
 
 /** Non-scrolling overlay: touch controls, pause button, HUD. Runs on top of Game. */
 export class UIScene extends Phaser.Scene {
   controls!: TouchControls;
+  hud!: Hud;
   private pauseBtn!: Phaser.GameObjects.Container;
 
   constructor() {
@@ -13,6 +16,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.hud = new Hud(this);
     this.controls = new TouchControls(this);
     const forceTouch = new URLSearchParams(location.search).has('touch');
     if (!isTouchDevice() && !forceTouch) this.controls.setVisible(false);
@@ -36,6 +40,10 @@ export class UIScene extends Phaser.Scene {
   }
 
   update(): void {
+    const game = this.scene.get('Game') as GameScene;
+    this.hud.update(game.hud);
+    this.controls.specialCooldown = game.hud.specialCooldown;
+    this.controls.specialAffordable = game.hud.specialAffordable;
     this.controls.draw();
   }
 }

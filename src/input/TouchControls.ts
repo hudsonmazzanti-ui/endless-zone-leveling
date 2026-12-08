@@ -82,7 +82,7 @@ export class TouchControls {
       }
     }
     // Floating joystick: anywhere in the left half, below the top HUD strip.
-    if (this.joyPointer === null && p.x < width / 2 && p.y > 90) {
+    if (this.joyPointer === null && p.x < width / 2 && p.y > 100) {
       this.joyPointer = p.id;
       this.joyBase.set(p.x, p.y);
       this.updateJoy(p);

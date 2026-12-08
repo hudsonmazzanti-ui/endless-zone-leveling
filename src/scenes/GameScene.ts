@@ -3,13 +3,31 @@ import { Player } from '../entities/Player';
 import { LevelView } from '../systems/LevelView';
 import { KeyboardControls } from '../input/Keyboard';
 import { input, updateInput } from '../input/InputState';
-import { TEST_LEVEL } from '../data/testLevel';
 import { WORLD } from '../data/physics';
-import type { LevelData } from '../core/level';
+import { generateLevel } from '../core/levelgen';
+
+/** Values the HUD reads each frame. */
+export interface HudState {
+  worldLevel: number;
+  playerLevel: number;
+  hp: number;
+  maxHp: number;
+  mp: number;
+  maxMp: number;
+  xp: number;
+  xpNext: number;
+  specialCooldown: number; // 0..1
+  specialAffordable: boolean;
+}
 
 export class GameScene extends Phaser.Scene {
   player!: Player;
   levelView!: LevelView;
+  worldLevel = 1;
+  hud: HudState = {
+    worldLevel: 1, playerLevel: 1, hp: 100, maxHp: 100, mp: 50, maxMp: 50, xp: 0, xpNext: 20,
+    specialCooldown: 0, specialAffordable: true,
+  };
   private keyboard!: KeyboardControls;
   private collider?: Phaser.Physics.Arcade.Collider;
   private swingCd = 0;
@@ -18,23 +36,38 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  create(): void {
+  create(data: { level?: number }): void {
     this.keyboard = new KeyboardControls(this);
     this.player = new Player(this, 120, WORLD.groundY - 40, { shape: 'hexagon', color: 0x4fc3f7 });
-    this.loadLevel(TEST_LEVEL);
+    this.enterLevel(data.level ?? 1, 'left');
     this.scene.launch('UI');
     this.events.on('resume', () => this.scene.get('UI').events.emit('controls', true));
   }
 
-  loadLevel(level: LevelData): void {
+  /** Build level n and place the player at the given edge. */
+  enterLevel(n: number, from: 'left' | 'right' | 'spawn'): void {
+    this.worldLevel = n;
+    this.hud.worldLevel = n;
+    const level = generateLevel(n);
     this.collider?.destroy();
     this.levelView?.destroy();
     this.levelView = new LevelView(this, level);
     this.collider = this.levelView.addPlayerCollider(this, this.player);
     this.physics.world.setBounds(0, -400, level.width, WORLD.height + 400);
+
+    const p = this.player;
+    const x = from === 'right' ? level.width - 40 : 40;
+    p.sprite.setPosition(x, WORLD.groundY - p.body.halfHeight - 2);
+    p.body.reset(p.sprite.x, p.sprite.y);
+    p.climbing = false;
+    p.facing = from === 'right' ? -1 : 1;
+
     const cam = this.cameras.main;
     cam.setBounds(0, 0, level.width, WORLD.height);
-    cam.startFollow(this.player.sprite, true, 0.15, 0.15);
+    cam.startFollow(p.sprite, true, 0.15, 0.15);
+    cam.centerOn(p.sprite.x, WORLD.height / 2);
+    cam.fadeIn(180, 0, 0, 0);
+    this.events.emit('level-entered', n);
   }
 
   update(_t: number, deltaMs: number): void {
@@ -56,11 +89,20 @@ export class GameScene extends Phaser.Scene {
       this.player.swing(0.35, true);
       this.swingCd = 0.5;
     }
-    // Keep the player inside the level horizontally (edge transitions come in stage 3).
+    this.checkEdges();
+  }
+
+  /** Walk off the right edge for the next level, off the left edge to go back. */
+  private checkEdges(): void {
     const p = this.player.sprite;
+    const w = this.levelView.level.width;
     const half = this.player.body.halfWidth;
-    if (p.x < half) p.x = half;
-    if (p.x > this.levelView.level.width - half) p.x = this.levelView.level.width - half;
+    if (p.x > w + half * 0.5) {
+      this.enterLevel(this.worldLevel + 1, 'left');
+    } else if (p.x < -half * 0.5) {
+      if (this.worldLevel > 1) this.enterLevel(this.worldLevel - 1, 'right');
+      else p.x = -half * 0.5;
+    }
   }
 
   openPause(): void {
