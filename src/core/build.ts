@@ -5,7 +5,7 @@
  */
 import type { Character } from './character';
 import { cloneStats, type StatBlock } from './stats';
-import { KITS } from '../data/kits';
+import { KITS, type KitAttack } from '../data/kits';
 import { UPGRADE_BY_ID, type Effect } from '../data/upgrades';
 import { STACKING } from '../data/balance';
 
@@ -47,6 +47,10 @@ export interface Trigger {
 }
 
 export interface Build {
+  kitId: string;
+  weapon: string; // weapon visual id
+  attackInterval: number; // base seconds between basic attacks
+  swingAnim: boolean;
   stats: StatBlock;
   basic: SlotSpec;
   special: SlotSpec;
@@ -59,12 +63,12 @@ const emptyMods = (): SlotMods => ({
 });
 const emptyElements = (): Record<ElementId, number> => ({ fire: 0, ice: 0, lightning: 0, poison: 0, void: 0, holy: 0 });
 
-function slotFromKit(components: string[], manaCost: number, cooldown: number): SlotSpec {
+function slotFromKit(k: KitAttack): SlotSpec {
   const comps: Record<string, number> = {};
-  for (const c of components) comps[c] = (comps[c] ?? 0) + 1;
+  for (const c of k.components) comps[c] = (comps[c] ?? 0) + 1;
   return {
-    components: comps, mods: emptyMods(), elements: emptyElements(), manaCost, cooldown, charges: 1,
-    doubleCast: 0, alsoBasic: false, twin: false,
+    components: comps, mods: { ...emptyMods(), ...(k.mods ?? {}) }, elements: emptyElements(), manaCost: k.manaCost,
+    cooldown: k.cooldown, charges: 1, doubleCast: 0, alsoBasic: false, twin: !!k.twin,
   };
 }
 
@@ -81,11 +85,15 @@ export function computeBuild(c: Character): Build {
   for (const [k, v] of Object.entries(kit.growthPerLevel)) stats[k as keyof StatBlock] += (v as number) * lv;
 
   const build: Build = {
+    kitId: kit.id,
+    weapon: kit.weapon,
+    attackInterval: kit.attackInterval,
+    swingAnim: kit.swingAnim,
     stats,
-    basic: slotFromKit(kit.basic.components, kit.basic.manaCost, kit.basic.cooldown),
-    special: slotFromKit(kit.special.components, kit.special.manaCost, kit.special.cooldown),
+    basic: slotFromKit(kit.basic),
+    special: slotFromKit(kit.special),
     triggers: [],
-    flags: {},
+    flags: { ...(kit.flags ?? {}) },
   };
 
   const pct: Partial<Record<keyof StatBlock, number>> = {};

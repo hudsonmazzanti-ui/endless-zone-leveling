@@ -56,6 +56,7 @@ export class Enemy {
   kb = 0; // knockback velocity (x)
   showBar = false;
   age = 0;
+  fxT = 0;
   st: Statuses = freshStatuses();
   /** Ids of player hit instances that already damaged this enemy (so one swing hits once). */
   hitBy = new Set<number>();
@@ -113,9 +114,9 @@ export class Enemy {
     this.img.setPosition(this.x, this.y);
     this.label.setPosition(this.x, this.y - this.radius - (this.showBar ? 12 : 4));
     if (this.flashT > 0) this.img.setTintFill(0xffffff);
-    else if (this.st.slowT > 0) this.img.setTint(0x9fdcff);
-    else if (this.st.poisonT > 0) this.img.setTint(0xb6ff9f);
-    else if (this.st.burnT > 0) this.img.setTint(0xffb38a);
+    else if (this.st.slowT > 0) this.img.setTint(0xc9f1ff);
+    else if (this.st.poisonT > 0) this.img.setTint(0xd6ffc8);
+    else if (this.st.burnT > 0) this.img.setTint(0xffd2b8);
     else this.img.clearTint();
   }
 

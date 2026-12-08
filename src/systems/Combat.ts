@@ -54,7 +54,8 @@ export class Combat {
       levelWidth: () => this.levelWidth,
     });
     enemies.onHitPlayer = (dmg, fromX) => this.hurtPlayer(dmg, fromX);
-    enemies.onDot = (e, dmg, color) => this.applyDamage(e, dmg, false, color, false);
+    enemies.onDot = (e, dmg, color) => this.applyDamage(e, dmg, false, color, false, 0.6);
+    enemies.onStatusFx = (el, x, y) => this.fx.status(el, x, y, el === 'fire' ? 2 : 1);
   }
 
   levelWidth = 2000;
@@ -76,6 +77,14 @@ export class Combat {
     this.player.moveSpeed = 300 * b.stats.moveSpeed * (b.flags.minotaur ? 0.95 : 1);
     this.player.jumpVelocity = 820 * Math.sqrt(b.stats.jumpPower);
     this.player.setScale(b.flags.minotaur ? 1.6 : 1);
+    this.player.setWeapon(this.scene, b.weapon);
+    this.player.move = {
+      airJumps: Math.min(2, b.flags.doubleJump ?? 0),
+      glide: !!b.flags.glide,
+      groundPound: !!b.flags.groundPound,
+      airDash: !!b.flags.airDash,
+      momentum: b.flags.momentum ?? 0,
+    };
     this.player.horns = !!b.flags.minotaur;
     if (b.flags.companion && !this.companion) {
       this.companion = this.scene.add.image(this.player.x, this.player.y, shapeTexture(this.scene, 'star', 0xfff59d, 12, 0x000000, 2)).setDepth(49);
@@ -92,7 +101,7 @@ export class Combat {
   }
 
   get attackInterval(): number {
-    return PLAYER.baseAttackInterval / (this.build.stats.attackSpeed * Math.sqrt(this.berserk));
+    return this.build.attackInterval / (this.build.stats.attackSpeed * Math.sqrt(this.berserk));
   }
 
   get specialCooldownFrac(): number {
@@ -207,7 +216,8 @@ export class Combat {
   private doBasic(): void {
     const p = this.player;
     const b = this.build;
-    p.swing(Math.min(0.18, this.attackInterval * 0.8));
+    if (b.swingAnim) p.swing(Math.min(0.2, this.attackInterval * 0.8));
+    else p.recoil();
     this.fx.sfx('swing');
     this.attacks.fireSlot(b.basic, b, p.x, p.y, p.facing, p.feetY, 'basic', this.berserk);
     if (this.companion) {
@@ -227,7 +237,8 @@ export class Combat {
     if (this.specialCd <= 0) this.specialCd = b.special.cooldown;
     const p = this.player;
     const cast = () => {
-      p.swing(0.32, true);
+      if (b.swingAnim) p.swing(0.32, true);
+      else p.recoil();
       this.attacks.fireSlot(b.special, b, p.x, p.y, p.facing, p.feetY, 'special', this.berserk);
       if (b.special.alsoBasic) this.attacks.fireSlot(b.basic, b, p.x, p.y, p.facing, p.feetY, 'special', this.berserk);
       if (b.flags.meteor) {
@@ -235,6 +246,7 @@ export class Combat {
       }
     };
     cast();
+    if (b.flags.blinkDash) p.startDash(0.14);
     this.fx.sfx('special');
     if (b.special.doubleCast > 0 && Math.random() < b.special.doubleCast) this.scene.time.delayedCall(180, cast);
     return true;
@@ -247,6 +259,18 @@ export class Combat {
     const p = this.player;
     const b = this.build;
     this.attacks.fireComponent(def, 1, b.basic, b, p.x, p.y, p.facing, p.feetY, 'trigger', power);
+  }
+
+  /** Ground pound landing: shockwaves both ways plus a burst around you. */
+  onPound(x: number, feetY: number): void {
+    const b = this.build;
+    const lv = b.flags.groundPound ?? 1;
+    const power = 1.3 + 0.4 * (lv - 1);
+    this.attacks.arcHit(x, feetY - 20, 140 * b.stats.area, Math.PI, Math.PI * 2, { ...this.packet(power, 'trigger'), knock: 2 });
+    this.attacks.flash({ kind: 'circle', x, y: feetY - 10, r: 140 * b.stats.area, a0: 0, a1: 0, life: 0.25, total: 0.25, color: 0xffe0a0, width: 4 });
+    for (const dir of [1, -1] as const) this.attacks.fireComponent(COMPONENTS.shockwave, 1, b.basic, b, x, feetY - 20, dir, feetY, 'trigger', power * 0.7);
+    this.scene.cameras.main.shake(120, 0.006);
+    this.fx.burst(x, feetY, 0xffe0a0, 14, 1.2);
   }
 
   onJump(): void {
@@ -263,6 +287,7 @@ export class Combat {
     e.flashT = ENEMY.hitFlash;
     if (p.knock > 0 && e.def.behavior !== 'boss') e.kb = Math.sign(e.x - p.fromX || 1) * ENEMY.enemyKnockback * 4 * p.knock;
     this.applyElements(e, p, dmg);
+    if (el !== 'none' && el !== 'holy') this.fx.status(el, e.x, e.y, 3);
     if (s.lifesteal > 0) this.hp = Math.min(s.maxHp, this.hp + dmg * s.lifesteal);
     this.applyDamage(e, dmg, crit, el === 'none' ? '#ffffff' : '#' + ELEMENT_COLORS[el].toString(16).padStart(6, '0'), true);
   }
@@ -304,14 +329,14 @@ export class Combat {
     }
   }
 
-  applyDamage(e: Enemy, dmg: number, crit: boolean, color: string, showBar: boolean): void {
+  applyDamage(e: Enemy, dmg: number, crit: boolean, color: string, showBar: boolean, numWindow?: number): void {
     if (!e.active || dmg <= 0) return;
     e.hp -= dmg;
     if (showBar) e.showBar = true;
     this.stats.damageDealt += dmg;
     this.stats.dpsWindow.push([this.time, dmg]);
     if (this.stats.dpsWindow.length > 2000) this.stats.dpsWindow.splice(0, 500);
-    this.fx.damage(e, e.x, e.y - e.radius - 14, dmg, crit, color);
+    this.fx.damage(numWindow ? (e.st as object) : e, e.x, e.y - e.radius - 14, dmg, crit, color, numWindow);
     if (e.hp <= 0) this.killEnemy(e);
   }
 
@@ -321,7 +346,10 @@ export class Combat {
     this.fx.sfx('kill');
     this.stats.kills++;
     const holy = Math.max(this.build.basic.elements.holy, this.build.special.elements.holy);
-    if (holy > 0) this.hp = Math.min(this.build.stats.maxHp, this.hp + this.build.stats.maxHp * 0.015 * holy);
+    if (holy > 0) {
+      this.hp = Math.min(this.build.stats.maxHp, this.hp + this.build.stats.maxHp * 0.015 * holy);
+      this.fx.status('holy', this.player.x, this.player.y, 6);
+    }
     this.events.onKill(e);
     this.enemies.remove(e);
     for (const t of this.build.triggers) if (t.on === 'kill') this.fireTriggerAt(t.component, t.power, e.x, e.y);

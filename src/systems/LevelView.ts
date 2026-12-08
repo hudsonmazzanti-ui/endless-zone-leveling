@@ -11,6 +11,7 @@ export class LevelView {
   private gfx: Phaser.GameObjects.Graphics;
   private bg: Phaser.GameObjects.Graphics;
   private far: Phaser.GameObjects.Graphics;
+  private gates: Phaser.GameObjects.GameObject[] = [];
   readonly level: LevelData;
 
   constructor(scene: Phaser.Scene, level: LevelData) {
@@ -26,8 +27,8 @@ export class LevelView {
     this.far = scene.add.graphics().setScrollFactor(0.3, 1).setDepth(-90);
     const rnd = mulberry32(hashSeed(7, level.number));
     this.far.fillStyle(theme.far, 1);
-    let x = -200;
-    while (x < level.width * 0.3 + vw) {
+    let x = -WORLD.apron * 0.3 - 200;
+    while (x < (level.width + WORLD.apron) * 0.3 + vw) {
       const w = 160 + rnd() * 260;
       const h = 120 + rnd() * 220;
       this.far.fillTriangle(x, WORLD.groundY, x + w / 2, WORLD.groundY - h, x + w, WORLD.groundY);
@@ -56,12 +57,48 @@ export class LevelView {
       zone.setData('oneWay', p.oneWay);
       this.platforms.add(zone);
     }
+    // Apron: plain ground past both edges, leading to the exit gates.
+    const A = WORLD.apron;
+    for (const [ax, aw] of [[-A, A], [level.width, A]] as const) {
+      g.fillStyle(theme.ground, 1).fillRect(ax, WORLD.groundY, aw, WORLD.height - WORLD.groundY);
+      g.fillStyle(theme.groundTop, 1).fillRect(ax, WORLD.groundY, aw, 10);
+      const zone = scene.add.zone(ax + aw / 2, (WORLD.groundY + WORLD.height) / 2, aw, WORLD.height - WORLD.groundY);
+      scene.physics.add.existing(zone, true);
+      zone.setData('oneWay', false);
+      this.platforms.add(zone);
+    }
+    this.makeGate(scene, level.width + WORLD.gateOffset, 1, `ZONE ${level.number + 1}`, theme.groundTop);
+    if (level.number > 1) this.makeGate(scene, -WORLD.gateOffset, -1, `ZONE ${level.number - 1}`, theme.groundTop);
+    else {
+      // Zone 1 has nothing to the left: a wall.
+      g.fillStyle(theme.platform, 1).fillRect(-WORLD.gateOffset - 30, WORLD.groundY - 220, 30, 220);
+      g.lineStyle(2, 0x000000, 0.4).strokeRect(-WORLD.gateOffset - 30, WORLD.groundY - 220, 30, 220);
+    }
     for (const l of level.ladders) {
       g.lineStyle(4, theme.ladder, 1);
       g.lineBetween(l.x - 14, l.top, l.x - 14, l.bottom);
       g.lineBetween(l.x + 14, l.top, l.x + 14, l.bottom);
       for (let y = l.top + 12; y < l.bottom; y += 22) g.lineBetween(l.x - 14, y, l.x + 14, y);
     }
+  }
+
+  /** A glowing doorway with a label and arrow marking a zone exit. */
+  private makeGate(scene: Phaser.Scene, x: number, dir: 1 | -1, label: string, color: number): void {
+    const h = 190;
+    const w = 70;
+    const top = WORLD.groundY - h;
+    const glow = scene.add.graphics().setDepth(-5);
+    glow.fillStyle(color, 0.18).fillRoundedRect(x - w / 2, top, w, h, { tl: 35, tr: 35, bl: 0, br: 0 });
+    glow.lineStyle(5, color, 0.9).strokeRoundedRect(x - w / 2, top, w, h, { tl: 35, tr: 35, bl: 0, br: 0 });
+    scene.tweens.add({ targets: glow, alpha: 0.45, yoyo: true, repeat: -1, duration: 700 });
+    const arrow = scene.add
+      .text(x, top - 30, dir === 1 ? `${label}  ▶` : `◀  ${label}`, {
+        fontFamily: 'system-ui, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#ffffff', stroke: '#000000', strokeThickness: 5,
+      })
+      .setOrigin(0.5)
+      .setDepth(-4);
+    scene.tweens.add({ targets: arrow, x: x + dir * 10, yoyo: true, repeat: -1, duration: 500 });
+    this.gates.push(glow, arrow);
   }
 
   /** Collider for the player, honouring drop-through and ladders on one-way platforms. */
@@ -106,6 +143,7 @@ export class LevelView {
     this.gfx.destroy();
     this.bg.destroy();
     this.far.destroy();
+    for (const o of this.gates) o.destroy();
   }
 }
 

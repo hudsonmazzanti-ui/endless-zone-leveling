@@ -6,6 +6,7 @@ import { Rng, hashSeed } from './rng';
 import { UPGRADES, UPGRADE_BY_ID, type UpgradePiece } from '../data/upgrades';
 import { COMPONENTS } from '../data/components';
 import { LEVELING, OFFERS } from '../data/balance';
+import { classOfKit } from '../data/kits';
 
 export interface Offer {
   id: string;
@@ -29,6 +30,7 @@ function has(b: Build, slot: 'basic' | 'special' | 'any', comp: string): boolean
 
 /** Every requirement string must hold for the piece to be offered. */
 export function meetsRequirements(piece: UpgradePiece, c: Character, b: Build): boolean {
+  if (piece.classes && !piece.classes.includes(classOfKit(c.classId))) return false;
   const taken = countTaken(c, piece.id);
   if (piece.unique && taken > 0) return false;
   if (piece.maxStacks !== undefined && taken >= piece.maxStacks) return false;

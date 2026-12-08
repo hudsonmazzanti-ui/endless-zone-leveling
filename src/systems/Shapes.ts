@@ -90,3 +90,76 @@ export function swordTexture(scene: Phaser.Scene, len = 46, bladeColor = 0xe6ecf
   g.destroy();
   return key;
 }
+
+/** Weapon textures, all pointing right with the grip at the left edge. */
+export function weaponTexture(scene: Phaser.Scene, weapon: string, tint = 0xe6ecff): string {
+  if (weapon === 'sword') return swordTexture(scene, 46, tint);
+  const key = `weapon_${weapon}_${tint.toString(16)}`;
+  if (scene.textures.exists(key)) return key;
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  const wood = 0x8d6e63;
+  const ink = 0x000000;
+  let w = 46;
+  let h = 16;
+  switch (weapon) {
+    case 'spear': {
+      w = 74; h = 14;
+      g.fillStyle(wood).fillRect(0, 5, 58, 4);
+      g.fillStyle(tint).fillTriangle(56, 0, 56, 14, 74, 7);
+      g.lineStyle(1.5, ink, 0.6).strokeTriangle(56, 0, 56, 14, 74, 7);
+      break;
+    }
+    case 'axe': {
+      w = 50; h = 34;
+      g.fillStyle(wood).fillRect(0, 15, 44, 5);
+      g.fillStyle(tint);
+      g.beginPath();
+      g.moveTo(32, 6); g.lineTo(46, 0); g.lineTo(50, 17); g.lineTo(46, 34); g.lineTo(32, 28);
+      g.closePath(); g.fillPath();
+      g.lineStyle(1.5, ink, 0.6).strokePath();
+      break;
+    }
+    case 'daggers': {
+      w = 30; h = 12;
+      g.fillStyle(0x6d4c41).fillRect(0, 4, 8, 4);
+      g.fillStyle(0xffc846).fillRect(7, 1, 3, 10);
+      g.fillStyle(tint).fillTriangle(10, 2, 10, 10, 30, 6);
+      g.lineStyle(1, ink, 0.6).strokeTriangle(10, 2, 10, 10, 30, 6);
+      break;
+    }
+    case 'hammer': {
+      w = 52; h = 32;
+      g.fillStyle(wood).fillRect(0, 13, 38, 6);
+      g.fillStyle(tint).fillRoundedRect(34, 0, 18, 32, 3);
+      g.lineStyle(2, ink, 0.6).strokeRoundedRect(34, 0, 18, 32, 3);
+      break;
+    }
+    case 'staff': {
+      w = 20; h = 78;
+      g.fillStyle(0x6d4c41).fillRect(8, 16, 5, 62);
+      g.fillStyle(0xb388ff, 1).fillCircle(10.5, 10, 9);
+      g.fillStyle(0xffffff, 0.8).fillCircle(8, 7, 3);
+      g.lineStyle(1.5, ink, 0.6).strokeCircle(10.5, 10, 9);
+      break;
+    }
+    case 'fists': {
+      w = 32; h = 28;
+      g.fillStyle(0xd84315).fillRoundedRect(2, 2, 28, 24, 9);
+      g.fillStyle(0xffccbc, 0.6).fillRect(22, 6, 5, 16);
+      g.lineStyle(2.5, ink, 0.7).strokeRoundedRect(2, 2, 28, 24, 9);
+      break;
+    }
+    case 'bow': {
+      w = 26; h = 60;
+      g.lineStyle(4, wood, 1);
+      g.beginPath();
+      g.arc(-6, 30, 30, -1.05, 1.05, false);
+      g.strokePath();
+      g.lineStyle(1.5, 0xeeeeee, 0.9).lineBetween(9, 4, 9, 56);
+      break;
+    }
+  }
+  g.generateTexture(key, w, h);
+  g.destroy();
+  return key;
+}

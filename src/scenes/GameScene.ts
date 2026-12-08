@@ -85,6 +85,9 @@ export class GameScene extends Phaser.Scene {
       onPlayerDeath: () => this.onDeath(),
     });
     this.player.onJump = () => this.combat.onJump();
+    this.player.onPound = (x, y) => this.combat.onPound(x, y);
+    this.player.trailFx = (x, y) => this.fx.status('ice', x, y, 1);
+    this.player.ringFx = (x, y) => this.fx.burst(x, y, 0xffffff, 6, 0.6);
     this.refreshBuild(true);
     this.enterLevel(this.character.currentLevel, 'left');
     this.scene.launch('UI');
@@ -145,7 +148,9 @@ export class GameScene extends Phaser.Scene {
     p.facing = from === 'right' ? -1 : 1;
 
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, level.width, WORLD.height);
+    // The camera can scroll over the aprons, so the player stays near the middle of the screen
+    // (never under the touch buttons) all the way to the exit gates.
+    cam.setBounds(-WORLD.apron, 0, level.width + WORLD.apron * 2, WORLD.height);
     cam.startFollow(p.sprite, true, 0.15, 0.15);
     cam.centerOn(p.sprite.x, WORLD.height / 2);
     cam.fadeIn(180, 0, 0, 0);
@@ -288,16 +293,16 @@ export class GameScene extends Phaser.Scene {
   private checkEdges(): void {
     const p = this.player.sprite;
     const w = this.level.width;
-    const half = this.player.body.halfWidth;
-    if (p.x > w + half * 0.5) {
+    const gate = WORLD.gateOffset;
+    if (p.x > w + gate) {
       this.enterLevel(this.worldLevel + 1, 'left');
-    } else if (p.x < -half * 0.5) {
+    } else if (p.x < -gate) {
       if (this.worldLevel > 1) this.enterLevel(this.worldLevel - 1, 'right');
-      else p.x = -half * 0.5;
+      else p.x = -gate;
     }
     if (p.y > WORLD.height + 100) {
       // Safety net (should never happen: the ground spans every level).
-      this.player.body.reset(p.x, WORLD.groundY - 60);
+      this.player.body.reset(Phaser.Math.Clamp(p.x, 40, w - 40), WORLD.groundY - 60);
     }
   }
 

@@ -41,6 +41,8 @@ export class Enemies {
   onHitPlayer: (dmg: number, fromX: number) => void = () => undefined;
   /** Called for damage-over-time ticks so Combat can show numbers / handle kills. */
   onDot: (e: Enemy, dmg: number, color: string) => void = () => undefined;
+  /** Called a few times per second per status so effects can show particles. */
+  onStatusFx: (el: string, x: number, y: number) => void = () => undefined;
   bossHooks?: { update(e: Enemy, dt: number, t: PlayerTarget): void };
 
   constructor(scene: Phaser.Scene) {
@@ -171,6 +173,14 @@ export class Enemies {
       if (Math.abs(e.x - t.x) < e.radius * 0.85 + t.halfW && Math.abs(e.y - t.y) < e.radius * 0.85 + t.halfH) {
         this.onHitPlayer(e.damage, e.x);
       }
+      if (e.st.pullT > 0) {
+        // Void: a shrinking purple swirl around the target.
+        const k = (e.age * 6) % 1;
+        bars.lineStyle(2, 0xb06bff, 0.7 * (1 - k)).strokeCircle(e.x, e.y, e.radius * (1.8 - k * 0.8));
+      }
+      if (e.st.slowT > 0) {
+        bars.lineStyle(2, 0xbfefff, 0.8).strokeCircle(e.x, e.y, e.radius + 3);
+      }
       if (e.showBar && e.def.behavior !== 'boss') {
         const w = Math.max(36, e.radius * 2);
         const x = e.x - w / 2;
@@ -199,6 +209,17 @@ export class Enemies {
 
   private tickStatuses(e: Enemy, dt: number): void {
     const st = e.st;
+    e.fxT -= dt;
+    if (e.fxT <= 0) {
+      e.fxT = 0.18;
+      const r = e.radius * 0.7;
+      const px = e.x + (Math.random() - 0.5) * r * 2;
+      const py = e.y + (Math.random() - 0.5) * r;
+      if (st.burnT > 0) this.onStatusFx('fire', px, py - r * 0.5);
+      if (st.slowT > 0) this.onStatusFx('ice', px, py);
+      if (st.poisonT > 0) this.onStatusFx('poison', px, py - r * 0.3);
+      if (st.pullT > 0) this.onStatusFx('void', px, py);
+    }
     if (st.burnT > 0) {
       st.burnT -= dt;
       this.onDot(e, st.burnDps * dt, '#ff9a5a');

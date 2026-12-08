@@ -4,7 +4,7 @@ import { BUDGET } from '../data/balance';
 import type { Build, ElementId, SlotSpec } from '../core/build';
 import { ELEMENTS } from '../core/build';
 import type { Enemy } from '../entities/Enemy';
-import { shapeTexture, swordTexture } from './Shapes';
+import { shapeTexture, swordTexture, weaponTexture } from './Shapes';
 import { WORLD } from '../data/physics';
 
 export const ELEMENT_COLORS: Record<ElementId | 'none', number> = {
@@ -57,7 +57,8 @@ interface Strike {
 }
 
 interface Flash {
-  kind: 'arc' | 'ring' | 'line' | 'circle';
+  kind: 'arc' | 'ring' | 'line' | 'circle' | 'bolt';
+  pts?: number[]; // jagged lightning points (x,y pairs)
   x: number; y: number; r: number; a0: number; a1: number;
   x2?: number; y2?: number;
   life: number; total: number; color: number; width: number;
@@ -157,7 +158,9 @@ export class Attacks {
     const isProj = def.kind === 'projectile' || def.kind === 'ground';
     const stackDmg = isProj ? 1 + 0.35 * Math.max(0, stacks - stacksCopies(stacks)) : 1 + 0.5 * (stacks - 1);
     const dmg = st.damage * def.damage * slot.mods.damage * stackDmg * power;
-    const color = ELEMENT_COLORS[Attacks.mainElement(slot.elements)];
+    const main = Attacks.mainElement(slot.elements);
+    const arcane = def.id === 'magicbolt' || def.id === 'arcanenova';
+    const color = main === 'none' && arcane ? 0xb388ff : ELEMENT_COLORS[main];
     const packet = (mul = 1, canSplit = true): HitPacket => ({
       damage: dmg * mul, elements: slot.elements, knock: 1, fromX: x, canChain: true, canSplit, explode: slot.mods.explode, source,
     });
@@ -165,8 +168,15 @@ export class Attacks {
     switch (def.kind) {
       case 'melee': {
         const reach = def.radius * size * slot.mods.range;
-        this.arcHit(x, y, reach, dir === 1 ? -Math.PI * 0.55 : Math.PI * 0.45, dir === 1 ? Math.PI * 0.55 : Math.PI * 1.55, packet());
-        this.flash({ kind: 'arc', x, y, r: reach, a0: dir === 1 ? -Math.PI * 0.55 : Math.PI * 0.45, a1: dir === 1 ? Math.PI * 0.55 : Math.PI * 1.55, life: 0.14, total: 0.14, color, width: 10 * Math.min(2, size) });
+        const half = def.arc ?? Math.PI * 0.55;
+        const mid = dir === 1 ? 0 : Math.PI;
+        this.arcHit(x, y, reach, mid - half, mid + half, packet());
+        if (half < 0.5) {
+          // Thrust: a long narrow streak instead of an arc.
+          this.flash({ kind: 'line', x: x + dir * 20, y, x2: x + dir * reach, y2: y, r: 0, a0: 0, a1: 0, life: 0.12, total: 0.12, color, width: 9 * Math.min(2, size) });
+        } else {
+          this.flash({ kind: 'arc', x, y, r: reach, a0: mid - half, a1: mid + half, life: 0.14, total: 0.14, color, width: 10 * Math.min(2, size) });
+        }
         break;
       }
       case 'sweep': {
@@ -184,7 +194,7 @@ export class Attacks {
           const speed = (def.speed ?? 600) * slot.mods.speed;
           const ang = (dir === 1 ? 0 : Math.PI) + (def.kind === 'ground' ? 0 : off);
           const sy = def.kind === 'ground' ? feetY - def.radius * size * Math.sqrt(mergeMul) : y;
-          const p = this.spawnProj(def, x + dir * 10, def.kind === 'ground' ? sy : y, Math.cos(ang) * speed, Math.sin(ang) * speed, size * Math.sqrt(mergeMul), slot, packet(mergeMul), color);
+          const p = this.spawnProj(def, x + dir * 10, def.kind === 'ground' ? sy : y, Math.cos(ang) * speed, Math.sin(ang) * speed, size * Math.sqrt(mergeMul), slot, packet(mergeMul), color, build.weapon);
           if (p && def.kind === 'ground') {
             p.ground = true;
             // Ground copies spread in time instead of angle: slight speed variation.
@@ -219,7 +229,10 @@ export class Attacks {
     }
   }
 
-  private spawnProj(def: ComponentDef, x: number, y: number, vx: number, vy: number, size: number, slot: SlotSpec, packet: HitPacket, color: number): Proj | null {
+  private spawnProj(
+    def: ComponentDef, x: number, y: number, vx: number, vy: number, size: number, slot: SlotSpec, packet: HitPacket, color: number,
+    weapon = 'sword',
+  ): Proj | null {
     const p = this.projs.find((q) => !q.active);
     if (!p) return null;
     p.active = true;
@@ -237,17 +250,20 @@ export class Attacks {
     p.trailT = 0;
     p.ground = false;
     p.spin = def.spin ? 18 : 0;
+    p.img.setOrigin(def.weaponSprite && !def.spin ? 0.7 : 0.5, 0.5);
     p.packet = packet;
     p.hit.clear();
     let key: string;
-    if (def.id === 'thrown') key = swordTexture(this.scene, 46, color);
+    if (def.weaponSprite) key = weaponTexture(this.scene, def.id === 'knife' ? 'daggers' : def.id === 'javelin' ? 'spear' : weapon, color);
+    else if (def.id === 'arrow') key = arrowTexture(this.scene, color);
     else if (def.kind === 'ground') key = waveTexture(this.scene, color);
     else key = shapeTexture(this.scene, def.id === 'shard' ? 'diamond' : 'circle', color, 10, 0xffffff, 2);
     // Visuals grow with the square root of size so big builds stay readable.
     const vis = Math.sqrt(size);
     p.img.setTexture(key).setVisible(true).setPosition(x, y).setRotation(Math.atan2(vy, vx)).setFlipY(false);
-    p.img.setBlendMode(def.id === 'thrown' ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
-    const base = def.id === 'thrown' || def.kind === 'ground' ? 1 : def.radius / 10;
+    const solid = def.weaponSprite || def.id === 'arrow';
+    p.img.setBlendMode(solid ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
+    const base = solid || def.kind === 'ground' ? 1 : def.radius / 10;
     p.img.setScale(base * vis).setAlpha(def.kind === 'ground' ? 0.85 : 1);
     if (def.kind === 'ground') p.img.setFlipX(vx < 0).setRotation(0);
     return p;
@@ -300,9 +316,22 @@ export class Attacks {
     this.flashes.push(f);
   }
 
-  /** Lightning chain visual helper. */
+  /** Lightning: a jagged bolt with a soft glow and a bright core. */
   line(x: number, y: number, x2: number, y2: number, color: number): void {
-    this.flash({ kind: 'line', x, y, x2, y2, r: 0, a0: 0, a1: 0, life: 0.15, total: 0.15, color, width: 3 });
+    const pts: number[] = [x, y];
+    const dx = x2 - x;
+    const dy = y2 - y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const segs = Math.max(3, Math.min(8, Math.round(len / 28)));
+    for (let i = 1; i < segs; i++) {
+      const t = i / segs;
+      const j = (Math.random() - 0.5) * Math.min(28, len * 0.25);
+      pts.push(x + dx * t + nx * j, y + dy * t + ny * j);
+    }
+    pts.push(x2, y2);
+    this.flash({ kind: 'bolt', x, y, x2, y2, pts, r: 0, a0: 0, a1: 0, life: 0.18, total: 0.18, color, width: 3 });
   }
 
   /** Explosion (from the explode modifier). */
@@ -482,15 +511,33 @@ export class Attacks {
       if (f.life <= 0) { this.flashes.splice(i, 1); continue; }
       const a = f.life / f.total;
       if (f.kind === 'arc' || f.kind === 'ring') {
-        g.lineStyle(f.width, f.color, 0.8 * a);
+        // Slash: a soft colored band with a thin bright edge, sweeping outward as it fades.
+        const r = f.r * (0.85 + 0.15 * (1 - a));
+        g.lineStyle(f.width * 1.8, f.color, 0.28 * a);
         g.beginPath();
-        g.arc(f.x, f.y, f.r * (0.85 + 0.15 * (1 - a)), f.a0, f.a1, false);
+        g.arc(f.x, f.y, r - f.width * 0.4, f.a0, f.a1, false);
+        g.strokePath();
+        g.lineStyle(Math.max(2, f.width * 0.35), 0xffffff, 0.85 * a);
+        g.beginPath();
+        g.arc(f.x, f.y, r, f.a0, f.a1, false);
         g.strokePath();
       } else if (f.kind === 'circle') {
-        g.fillStyle(f.color, 0.25 * a).fillCircle(f.x, f.y, f.r);
-        g.lineStyle(f.width, f.color, 0.8 * a).strokeCircle(f.x, f.y, f.r);
+        const r = f.r * (0.7 + 0.3 * (1 - a));
+        g.fillStyle(f.color, 0.18 * a).fillCircle(f.x, f.y, r);
+        g.lineStyle(f.width, f.color, 0.75 * a).strokeCircle(f.x, f.y, r);
+        g.lineStyle(1.5, 0xffffff, 0.6 * a).strokeCircle(f.x, f.y, r * 0.96);
       } else if (f.kind === 'line') {
-        g.lineStyle(f.width, f.color, 0.9 * a).lineBetween(f.x, f.y, f.x2!, f.y2!);
+        g.lineStyle(f.width * 2, f.color, 0.3 * a).lineBetween(f.x, f.y, f.x2!, f.y2!);
+        g.lineStyle(Math.max(2, f.width * 0.5), 0xffffff, 0.9 * a).lineBetween(f.x, f.y, f.x2!, f.y2!);
+      } else if (f.kind === 'bolt' && f.pts) {
+        const pts = f.pts;
+        for (const [w, col, al] of [[f.width * 3, f.color, 0.3], [f.width, f.color, 0.9], [1.5, 0xffffff, 1]] as const) {
+          g.lineStyle(w, col, al * a);
+          g.beginPath();
+          g.moveTo(pts[0], pts[1]);
+          for (let k = 2; k < pts.length; k += 2) g.lineTo(pts[k], pts[k + 1]);
+          g.strokePath();
+        }
       }
     }
   }
@@ -519,6 +566,19 @@ function waveTexture(scene: Phaser.Scene, color: number): string {
   g.fillStyle(color, 0.9).fillEllipse(30, 30, 22, 56);
   g.fillStyle(0xffffff, 0.8).fillEllipse(34, 30, 8, 44);
   g.generateTexture(key, 44, 60);
+  g.destroy();
+  return key;
+}
+
+/** An arrow pointing right. */
+function arrowTexture(scene: Phaser.Scene, color: number): string {
+  const key = `arrow_${color.toString(16)}`;
+  if (scene.textures.exists(key)) return key;
+  const g = scene.make.graphics({}, false);
+  g.fillStyle(0x8d6e63).fillRect(4, 5, 30, 3);
+  g.fillStyle(color).fillTriangle(30, 1, 30, 12, 42, 6.5);
+  g.fillStyle(0xeeeeee).fillTriangle(0, 1, 8, 6.5, 0, 12);
+  g.generateTexture(key, 42, 13);
   g.destroy();
   return key;
 }

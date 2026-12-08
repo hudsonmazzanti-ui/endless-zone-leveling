@@ -17,6 +17,7 @@ interface Pending {
   crit: boolean;
   color: string;
   timer: number;
+  small: boolean;
 }
 
 /**
@@ -27,6 +28,7 @@ export class Effects {
   private nums: DmgNum[] = [];
   private pending = new Map<object, Pending>();
   private emitter: Phaser.GameObjects.Particles.ParticleEmitter;
+  private statusEmitters: Record<string, Phaser.GameObjects.Particles.ParticleEmitter> = {};
   private sfxHook?: (id: string) => void;
 
   constructor(scene: Phaser.Scene) {
@@ -52,6 +54,26 @@ export class Effects {
       maxAliveParticles: BUDGET.maxParticles,
     });
     this.emitter.setDepth(150);
+
+    // Small looping status particles, one emitter per element (cheap: emitted on demand).
+    const mk = (tint: number, cfg: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig) => {
+      const e = scene.add.particles(0, 0, 'px', { emitting: false, maxAliveParticles: 80, tint, ...cfg });
+      e.setDepth(149);
+      return e;
+    };
+    this.statusEmitters = {
+      fire: mk(0xff8a3d, { speedY: { min: -90, max: -40 }, speedX: { min: -20, max: 20 }, lifespan: 450, scale: { start: 0.9, end: 0 }, alpha: { start: 1, end: 0 }, blendMode: 'ADD' }),
+      ice: mk(0xbfefff, { speed: { min: 10, max: 40 }, lifespan: 600, scale: { start: 0.6, end: 0 }, alpha: { start: 0.9, end: 0 }, gravityY: 40 }),
+      poison: mk(0x8dff6b, { speedY: { min: -40, max: -15 }, speedX: { min: -12, max: 12 }, lifespan: 700, scale: { start: 0.4, end: 1 }, alpha: { start: 0.8, end: 0 } }),
+      void: mk(0xb06bff, { speed: { min: 30, max: 60 }, lifespan: 400, scale: { start: 0.7, end: 0 }, alpha: { start: 0.9, end: 0 }, blendMode: 'ADD' }),
+      holy: mk(0xfff3b0, { speedY: { min: -120, max: -50 }, speedX: { min: -40, max: 40 }, lifespan: 700, scale: { start: 0.8, end: 0 }, blendMode: 'ADD' }),
+      lightning: mk(0xfff36b, { speed: { min: 80, max: 200 }, lifespan: 180, scale: { start: 0.6, end: 0 }, blendMode: 'ADD' }),
+    };
+  }
+
+  /** A puff of element particles (status effects, element hits). */
+  status(el: string, x: number, y: number, count = 2): void {
+    this.statusEmitters[el]?.explode(count, x, y);
   }
 
   setSfxHook(fn: (id: string) => void): void {
@@ -64,7 +86,7 @@ export class Effects {
   }
 
   /** Queue a damage number for a target; merged with other hits on it within the batch window. */
-  damage(target: object, x: number, y: number, amount: number, crit = false, color = '#ffffff'): void {
+  damage(target: object, x: number, y: number, amount: number, crit = false, color = '#ffffff', windowS = BUDGET.damageNumberBatchWindow): void {
     const p = this.pending.get(target);
     if (p) {
       p.amount += amount;
@@ -74,7 +96,7 @@ export class Effects {
       if (crit) p.color = '#ffd54f';
       return;
     }
-    this.pending.set(target, { key: target, x, y, amount, crit, color: crit ? '#ffd54f' : color, timer: BUDGET.damageNumberBatchWindow });
+    this.pending.set(target, { key: target, x, y, amount, crit, color: crit ? '#ffd54f' : color, timer: windowS, small: windowS > 0.3 });
   }
 
   /** A floating label (e.g. "+12 XP", "LEVEL UP"). */
@@ -103,6 +125,7 @@ export class Effects {
       p.timer -= dt;
       if (p.timer <= 0) {
         this.pending.delete(k);
+        if (p.amount < 1) continue; // tiny damage-over-time ticks are not worth a number
         const n = this.nums.find((d) => !d.active) ?? this.oldest();
         n.active = true;
         n.life = 0.75;
@@ -111,7 +134,7 @@ export class Effects {
         n.t
           .setText(p.crit ? `${txt}!` : txt)
           .setColor(p.color)
-          .setFontSize(p.crit ? 28 : 22)
+          .setFontSize(p.crit ? 28 : p.small ? 16 : 22)
           .setPosition(p.x + (Math.random() - 0.5) * 16, p.y)
           .setVisible(true)
           .setAlpha(1);
@@ -137,5 +160,6 @@ export class Effects {
       d.t.setVisible(false);
     }
     this.emitter.killAll();
+    for (const e of Object.values(this.statusEmitters)) e.killAll();
   }
 }

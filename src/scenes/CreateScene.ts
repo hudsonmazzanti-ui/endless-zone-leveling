@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { FONT, makeButton, toast } from '../ui/widgets';
 import { PLAYER_COLORS } from '../data/palette';
-import { SHAPES, shapeTexture, swordTexture, type ShapeId } from '../systems/Shapes';
+import { SHAPES, shapeTexture, weaponTexture, type ShapeId } from '../systems/Shapes';
+import { KITS, CLASSES, CLASS_ORDER, classOfKit } from '../data/kits';
 import { newCharacter } from '../core/character';
 import { saveSlot } from '../core/save';
 import { startSession } from '../core/session';
@@ -16,6 +17,7 @@ export class CreateScene extends Phaser.Scene {
   private color = PLAYER_COLORS[5];
   private input_?: HTMLInputElement;
   private preview!: Phaser.GameObjects.Image;
+  private kitId = 'warrior';
 
   constructor() {
     super('Create');
@@ -24,15 +26,16 @@ export class CreateScene extends Phaser.Scene {
   create(data: { slot: number }): void {
     this.slot = data.slot ?? 0;
     this.shape = 'hexagon';
+    this.kitId = 'warrior';
     this.color = PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)];
     const { width, height } = this.scale;
-    this.add.text(width / 2, 36, 'NEW WARRIOR', { fontFamily: FONT, fontSize: '40px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5);
+    this.add.text(width / 2, 36, 'NEW HERO', { fontFamily: FONT, fontSize: '40px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5);
 
     // Preview
     const pg = this.add.graphics();
     pg.fillStyle(0x1b1b36, 1).fillRoundedRect(40, 80, 260, 260, 20);
     this.preview = this.add.image(170, 210, shapeTexture(this, this.shape, this.color, 60, 0x0b0b1a, 5));
-    this.add.image(170 + 48, 222, swordTexture(this, 90)).setOrigin(0.1, 0.5).setRotation(-0.9);
+    const weaponImg = this.add.image(170 + 70, 210, weaponTexture(this, 'sword')).setScale(2).setRotation(-0.9);
 
     // Name input (a real HTML input over the canvas so phone keyboards work).
     const inp = document.createElement('input');
@@ -88,8 +91,54 @@ export class CreateScene extends Phaser.Scene {
       });
       shapeImgs.push(img);
     });
+    // Class, then weapon within the class.
+    this.add.text(ox, 346, 'Class', { fontFamily: FONT, fontSize: '22px', color: '#ccc' });
+    const blurb = this.add.text(ox, 578, '', { fontFamily: FONT, fontSize: '18px', color: '#ffd54f', wordWrap: { width: 480 } });
+    const classSel = this.add.graphics();
+    CLASS_ORDER.forEach((cid, i) => {
+      const x = ox + 56 + i * 116;
+      const y = 404;
+      const box = this.add.rectangle(x, y, 108, 54, 0x1b1b36).setStrokeStyle(2, 0x3949ab).setInteractive({ useHandCursor: true });
+      this.add.text(x, y, CLASSES[cid].name, { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5);
+      box.on('pointerup', () => {
+        this.kitId = CLASSES[cid].kits[0];
+        drawWeapons();
+        refresh();
+      });
+    });
+    const weaponLabel = this.add.text(ox, 446, 'Weapon', { fontFamily: FONT, fontSize: '22px', color: '#ccc' });
+    let weaponObjs: Phaser.GameObjects.GameObject[] = [];
+    const drawWeapons = () => {
+      for (const o of weaponObjs) o.destroy();
+      weaponObjs = [];
+      const kits = CLASSES[classOfKit(this.kitId)].kits;
+      weaponLabel.setVisible(kits.length > 1);
+      if (kits.length < 2) return;
+      kits.forEach((id, i) => {
+        const kit = KITS[id];
+        const x = ox + 30 + i * 74;
+        const y = 506;
+        const hit = this.add.rectangle(x, y, 66, 66, 0x1b1b36).setInteractive({ useHandCursor: true });
+        const img = this.add.image(x, y - 6, weaponTexture(this, kit.weapon)).setRotation(-0.8);
+        img.setScale(Math.min(1, 46 / Math.max(img.width, img.height)));
+        const t = this.add.text(x, y + 24, kit.name, { fontFamily: FONT, fontSize: '12px', color: '#ddd' }).setOrigin(0.5);
+        hit.on('pointerup', () => {
+          this.kitId = id;
+          refresh();
+        });
+        weaponObjs.push(hit, img, t);
+      });
+    };
+    drawWeapons();
     const refresh = () => {
       sel.clear();
+      const kit = KITS[this.kitId];
+      const cid = classOfKit(this.kitId);
+      const kits = CLASSES[cid].kits;
+      classSel.clear().lineStyle(4, 0xffffff, 1).strokeRoundedRect(ox + 56 + CLASS_ORDER.indexOf(cid) * 116 - 56, 404 - 29, 112, 58, 8);
+      if (kits.length > 1) sel.lineStyle(4, 0xffffff, 1).strokeRoundedRect(ox + 30 + kits.indexOf(this.kitId) * 74 - 35, 506 - 35, 70, 70, 10);
+      blurb.setText(`${CLASSES[cid].name} - ${kit.name}: ${kit.blurb}`);
+      weaponImg.setTexture(weaponTexture(this, kit.weapon)).setRotation(['bow', 'staff', 'fists'].includes(kit.weapon) ? 0 : -0.9);
       const sw = swatches.find((s) => s.c === this.color)!;
       sel.lineStyle(4, 0xffffff, 1).strokeCircle(sw.x, sw.y, 32);
       const si = SHAPES.indexOf(this.shape);
@@ -108,7 +157,7 @@ export class CreateScene extends Phaser.Scene {
       toast(this, 'Give your warrior a name', '#ff8a80');
       return;
     }
-    const c = newCharacter(name, this.shape, this.color);
+    const c = newCharacter(name, this.shape, this.color, this.kitId);
     saveSlot(this.slot, c);
     startSession(this.slot, c);
     enterFullscreenLandscape();

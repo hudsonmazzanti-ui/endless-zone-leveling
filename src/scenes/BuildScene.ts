@@ -6,7 +6,8 @@ import { computeBuild, type Build } from '../core/build';
 import { slotName } from '../core/naming';
 import { buildSummary, groupedUpgrades, statLines } from '../core/summary';
 import { Attacks } from '../systems/Attacks';
-import { shapeTexture, swordTexture } from '../systems/Shapes';
+import { shapeTexture, weaponTexture } from '../systems/Shapes';
+import { CLASSES, classOfKit } from '../data/kits';
 import type { Enemy } from '../entities/Enemy';
 
 /** Shows the character's build, a live attack preview, every pick in order, and a share button. */
@@ -44,7 +45,7 @@ export class BuildScene extends Phaser.Scene {
     this.px = 20 + lw * 0.3;
     this.py = 210 - 24;
     this.add.image(this.px, this.py, shapeTexture(this, c.shape, c.color, 22, 0x0b0b1a, 3)).setDepth(10);
-    this.sword = this.add.image(this.px + 18, this.py + 4, swordTexture(this)).setOrigin(0.1, 0.5).setRotation(-0.9).setDepth(11);
+    this.sword = this.add.image(this.px + 18, this.py + 4, weaponTexture(this, this.b.weapon)).setOrigin(0.1, 0.5).setRotation(-0.9).setDepth(11);
     this.attacks = new Attacks(this, { enemies: () => this.dummies, hitEnemy: () => undefined, levelWidth: () => 20 + lw });
     // Mask the preview's effects to its box.
     const maskShape = this.make.graphics({}, false).fillRect(20, 20, lw, 230);
@@ -52,7 +53,7 @@ export class BuildScene extends Phaser.Scene {
 
     const style = { fontFamily: FONT, color: '#fff' };
     this.add.text(36, 30, `${c.name}`, { ...style, fontSize: '28px', fontStyle: 'bold' });
-    this.add.text(36, 64, `Lv ${c.level} · furthest zone ${c.furthestLevel}`, { ...style, fontSize: '16px', color: '#aaa' });
+    this.add.text(36, 64, `${CLASSES[classOfKit(c.classId)].name} · Lv ${c.level} · furthest zone ${c.furthestLevel}`, { ...style, fontSize: '16px', color: '#aaa' });
     const n1 = this.add.text(20, 260, `Attack: ${slotName(c, this.b, 'basic')}`, { ...style, fontSize: '18px', color: '#ffd54f', wordWrap: { width: lw } });
     const n2 = this.add.text(20, n1.y + n1.height + 4, `Special: ${slotName(c, this.b, 'special')}`, { ...style, fontSize: '18px', color: '#ce93d8', wordWrap: { width: lw } });
     const sy = n2.y + n2.height + 10;

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { PHYSICS } from '../data/physics';
 import { input } from '../input/InputState';
-import { shapeTexture, swordTexture, type ShapeId } from '../systems/Shapes';
+import { shapeTexture, swordTexture, weaponTexture, type ShapeId } from '../systems/Shapes';
 
 export interface PlayerLook {
   shape: ShapeId;
@@ -76,6 +76,43 @@ export class Player {
     this.sprite.setTexture(shapeTexture(scene, look.shape, look.color, PHYSICS.playerSize / 2, 0x0b0b1a, 3));
   }
 
+  weapon = 'sword';
+  private recoilT = 0;
+
+  setWeapon(scene: Phaser.Scene, weapon: string): void {
+    if (weapon === this.weapon) return;
+    this.weapon = weapon;
+    this.sword.setTexture(weaponTexture(scene, weapon));
+    this.sword.setOrigin(weapon === 'bow' || weapon === 'staff' || weapon === 'fists' ? 0.5 : weapon === 'spear' ? 0.3 : 0.1, 0.5);
+  }
+
+  /** Movement upgrades, set from the build. */
+  move = { airJumps: 0, glide: false, groundPound: false, airDash: false, momentum: 0 };
+  private airJumpsLeft = 0;
+  private airDashReady = true;
+  private dashT = 0;
+  private dashDir = 1;
+  private dashCd = 0;
+  private runT = 0;
+  private runDir = 0;
+  pounding = false;
+  onPound?: (x: number, feetY: number) => void;
+  trailFx?: (x: number, y: number) => void;
+  ringFx?: (x: number, y: number) => void;
+
+  /** Burst forward (air dash or blink dash). Brief invulnerability. */
+  startDash(duration: number): void {
+    this.dashT = duration;
+    this.dashDir = this.facing;
+    this.dashCd = 0.6;
+    this.invulnTimer = Math.max(this.invulnTimer, duration + 0.05);
+  }
+
+  /** Small kick for ranged attacks (no swing). */
+  recoil(): void {
+    this.recoilT = 0.12;
+  }
+
   setScale(s: number): void {
     this.scale = s;
     this.sprite.setScale(s);
@@ -132,12 +169,37 @@ export class Player {
       this.updateSword(dt);
       return;
     }
+    // Dash (air dash / blink dash): fast horizontal burst, no gravity.
+    if (this.dashT > 0) {
+      this.dashT -= dt;
+      body.setAllowGravity(false);
+      body.setVelocity(this.dashDir * 620, 0);
+      this.trailFx?.(this.x, this.y);
+      this.updateSword(dt);
+      return;
+    }
     body.setAllowGravity(true);
+    this.dashCd = Math.max(0, this.dashCd - dt);
 
-    if (this.knockT <= 0) body.setVelocityX(input.moveX * this.moveSpeed);
+    // Momentum: running the same way builds up extra speed.
+    if (Math.abs(input.moveX) > 0.5 && Math.sign(input.moveX) === this.runDir) this.runT += dt;
+    else {
+      this.runT = 0;
+      this.runDir = Math.sign(input.moveX) || 0;
+    }
+    const boost = this.move.momentum > 0 && this.runT > 0.7 ? 1 + 0.12 * Math.min(3, this.move.momentum) : 1;
+    if (this.knockT <= 0) body.setVelocityX(input.moveX * this.moveSpeed * boost);
 
     this.coyote = onFloor ? PHYSICS.coyoteTime : Math.max(0, this.coyote - dt);
     this.jumpBuffer = input.jumpPressed ? PHYSICS.jumpBuffer : Math.max(0, this.jumpBuffer - dt);
+    if (onFloor) {
+      this.airJumpsLeft = this.move.airJumps;
+      this.airDashReady = true;
+      if (this.pounding) {
+        this.pounding = false;
+        this.onPound?.(this.x, this.feetY);
+      }
+    }
 
     // Drop through a one-way platform with down + jump.
     if (this.jumpBuffer > 0 && onFloor && input.moveY > 0.6 && this.standingOnOneWay) {
@@ -151,7 +213,28 @@ export class Player {
       this.coyote = 0;
       this.jumpCut = false;
       this.onJump?.();
+    } else if (input.jumpPressed && !onFloor && this.coyote <= 0) {
+      // In the air: ground pound (down + jump), extra jump, or air dash, in that order.
+      if (this.move.groundPound && input.moveY > 0.6 && !this.pounding) {
+        this.pounding = true;
+        body.setVelocity(0, PHYSICS.maxFallSpeed);
+        this.jumpBuffer = 0;
+      } else if (this.airJumpsLeft > 0) {
+        this.airJumpsLeft--;
+        body.setVelocityY(-this.jumpVelocity * 0.9);
+        this.jumpCut = false;
+        this.jumpBuffer = 0;
+        this.ringFx?.(this.x, this.feetY);
+        this.onJump?.();
+      } else if (this.move.airDash && this.airDashReady && this.dashCd <= 0) {
+        this.startDash(0.17);
+        this.airDashReady = false;
+        this.jumpBuffer = 0;
+      }
     }
+    if (this.pounding) body.setVelocityY(PHYSICS.maxFallSpeed);
+    // Glide: hold jump while falling to drift down slowly.
+    if (this.move.glide && input.jumpHeld && body.velocity.y > 110 && !this.pounding) body.setVelocityY(110);
     // Variable jump height: releasing early cuts the rise.
     if (!input.jumpHeld && body.velocity.y < 0 && !this.jumpCut) {
       body.setVelocityY(body.velocity.y * PHYSICS.jumpCutFactor);
@@ -201,10 +284,19 @@ export class Player {
       }
       return;
     }
-    // Idle: held at the side, pointing up-forward.
-    const a = this.facing === 1 ? -Math.PI * 0.3 : Math.PI + Math.PI * 0.3;
-    this.sword.setRotation(a).setFlipY(this.facing === -1);
-    this.sword.setPosition(s.x + this.facing * r * 0.75, s.y + r * 0.2);
+    // Idle: held at the side, pointing up-forward. The bow is held upright in front.
+    if (this.weapon === 'bow' || this.weapon === 'staff' || this.weapon === 'fists') {
+      this.recoilT = Math.max(0, this.recoilT - dt);
+      // Bow and staff kick back; fists jab forward.
+      const kick = this.weapon === 'fists' ? this.recoilT * 260 : -this.recoilT * 40;
+      const off = this.weapon === 'staff' ? r * 0.8 : r * 0.9;
+      this.sword.setRotation(0).setFlipY(false).setFlipX(this.facing === -1);
+      this.sword.setPosition(s.x + this.facing * (off + kick), s.y + (this.weapon === 'staff' ? -6 : this.weapon === 'fists' ? 4 : 0));
+    } else {
+      const a = this.facing === 1 ? -Math.PI * 0.3 : Math.PI + Math.PI * 0.3;
+      this.sword.setRotation(a).setFlipY(this.facing === -1).setFlipX(false);
+      this.sword.setPosition(s.x + this.facing * r * 0.75, s.y + r * 0.2);
+    }
     // i-frame flicker
     const flick = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 20) % 2 === 0;
     s.setAlpha(flick ? 0.35 : 1);

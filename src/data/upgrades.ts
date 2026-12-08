@@ -13,6 +13,8 @@ import { MODIFIER_PIECES } from './upgrades/modifiers';
 import { SPECIAL_PIECES } from './upgrades/special';
 import { TRIGGER_PIECES } from './upgrades/triggers';
 import { MILESTONE_PIECES } from './upgrades/milestones';
+import { MOVEMENT_PIECES } from './upgrades/movement';
+import { CLASS_PIECES } from './upgrades/classes';
 
 export type Category = 'stat' | 'modifier' | 'component' | 'milestone';
 export type SlotTarget = 'basic' | 'special' | 'both';
@@ -58,10 +60,13 @@ export interface UpgradePiece {
   /** Words for generated names. */
   nameWords?: { prefix?: string; noun?: string };
   slot?: SlotTarget; // which slot it builds (for grouping on the build screen)
+  classes?: string[]; // only offered to these classes (warrior, archer, wizard, brawler)
 }
 
 export const UPGRADES: UpgradePiece[] = [
   ...STAT_PIECES,
+  ...MOVEMENT_PIECES,
+  ...CLASS_PIECES,
   ...COMPONENT_PIECES,
   ...ELEMENT_PIECES,
   ...MODIFIER_PIECES,

@@ -5,6 +5,7 @@ import { startSession } from '../core/session';
 import { shapeTexture } from '../systems/Shapes';
 import { enterFullscreenLandscape, isStandalone } from '../core/platform';
 import { installPrompt } from '../core/install';
+import { KITS, CLASSES, classOfKit } from '../data/kits';
 
 /** Three save slots: Play, New, Delete (with confirm), Build, and Import save code. */
 export class SlotsScene extends Phaser.Scene {
@@ -42,7 +43,7 @@ export class SlotsScene extends Phaser.Scene {
         this.add.image(x, y - ch / 2 + 90, shapeTexture(this, c.shape, c.color, 34, 0x0b0b1a, 3));
         this.add.text(x, y - ch / 2 + 150, c.name, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5);
         this.add
-          .text(x, y - ch / 2 + 186, `Level ${c.level}\nFurthest zone ${c.furthestLevel}`, { fontFamily: FONT, fontSize: '18px', color: '#bbb', align: 'center' })
+          .text(x, y - ch / 2 + 186, `${CLASSES[classOfKit(c.classId)].name} · ${KITS[c.classId]?.name ?? 'Sword'}\nLevel ${c.level}\nFurthest zone ${c.furthestLevel}`, { fontFamily: FONT, fontSize: '18px', color: '#bbb', align: 'center' })
           .setOrigin(0.5, 0);
         const by = y + ch / 2 - 130;
         makeButton(this, x, by, cw - 40, 54, 'Play', () => this.play(i), { color: 0x2e7d32 });

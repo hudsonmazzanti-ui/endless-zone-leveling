@@ -6,6 +6,7 @@ import { describe } from './upgrades';
 import { UPGRADE_BY_ID } from '../data/upgrades';
 import { STAT_KEYS, STAT_LABELS, type StatBlock } from './stats';
 import { SHAPES } from '../systems/Shapes';
+import { KITS, CLASSES, classOfKit } from '../data/kits';
 
 export function formatStat(k: keyof StatBlock, v: number): string {
   if (k === 'critChance' || k === 'lifesteal' || k === 'critDamage') return `${Math.round(v * 1000) / 10}%`;
@@ -40,7 +41,7 @@ export function buildSummary(c: Character): string {
   const shape = SHAPES.includes(c.shape) ? c.shape : 'shape';
   const ms = c.upgrades.filter((u) => UPGRADE_BY_ID[u.id]?.category === 'milestone').map((u) => UPGRADE_BY_ID[u.id].name);
   return [
-    `${c.name} - Lv ${c.level} ${shape} warrior (furthest zone ${c.furthestLevel})`,
+    `${c.name} - Lv ${c.level} ${shape} ${CLASSES[classOfKit(c.classId)].name} with ${(KITS[c.classId]?.name ?? 'Sword').toLowerCase()} (furthest zone ${c.furthestLevel})`,
     `Attack: ${slotName(c, b, 'basic')}`,
     `Special: ${slotName(c, b, 'special')}`,
     ms.length ? `Milestones: ${ms.join(', ')}` : '',
