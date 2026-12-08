@@ -24,7 +24,8 @@ export class TouchControls {
   private bandG: Phaser.GameObjects.Graphics;
   private arrows: Phaser.GameObjects.Text[] = [];
   private btns: Btn[] = [];
-  private move: { id: number; sy: number } | null = null;
+  /** Held move finger: current direction, the furthest x reached that way, and a vertical baseline. */
+  private move: { id: number; dir: number; anchorX: number; sx: number; sy: number } | null = null;
   private band = 0;
   /** 0..1 cooldown left on special, and whether mana is enough. Set by the game each frame. */
   specialCooldown = 0;
@@ -100,9 +101,13 @@ export class TouchControls {
       }
     }
     if (p.y < 100) return; // top HUD strip (pause, zone number)
-    if (this.move === null && p.y < this.moveZoneBottom()) {
-      this.move = { id: p.id, sy: p.y };
-      this.steer(p);
+    if (this.move === null) {
+      // Start direction: which side of the player (on screen) you touched; the band uses screen halves.
+      const playerX = this.playerScreenX();
+      const dir = p.y < this.moveZoneBottom() && playerX !== null ? (p.x < playerX ? -1 : 1) : p.x < this.scene.scale.width / 2 ? -1 : 1;
+      this.move = { id: p.id, dir, anchorX: p.x, sx: p.x, sy: p.y };
+      touchInput.moveX = dir;
+      touchInput.moveY = 0;
     }
   }
 
@@ -110,13 +115,32 @@ export class TouchControls {
     if (this.move && p.id === this.move.id) this.steer(p);
   }
 
+  /** The player's x on screen (UI coordinates), or null outside the game. */
+  private playerScreenX(): number | null {
+    const game = this.scene.scene.get('Game') as unknown as { player?: { x: number }; cameras: Phaser.Cameras.Scene2D.CameraManager };
+    if (!game?.player) return null;
+    const cam = game.cameras.main;
+    return (game.player.x - cam.worldView.x) * cam.zoom + cam.x;
+  }
+
+  /**
+   * Slide to steer: keep holding and nudge your thumb ~24px the other way to turn around;
+   * no need to reach the other side. A clearly vertical slide (ladders, drop-through) sets moveY.
+   */
   private steer(p: Phaser.Input.Pointer): void {
-    const { width } = this.scene.scale;
-    // Landscape keeps the right side for buttons: the move zone is the left 60%, split in half.
-    const mid = this.band > 0 ? width / 2 : width * 0.3;
-    touchInput.moveX = p.x < mid ? -1 : 1;
-    const dy = p.y - (this.move?.sy ?? p.y);
-    touchInput.moveY = Math.abs(dy) > 50 ? Math.sign(dy) : 0;
+    const m = this.move!;
+    const FLIP = 24;
+    if (m.dir > 0) {
+      if (p.x > m.anchorX) m.anchorX = p.x;
+      else if (m.anchorX - p.x > FLIP) { m.dir = -1; m.anchorX = p.x; m.sx = p.x; m.sy = p.y; }
+    } else {
+      if (p.x < m.anchorX) m.anchorX = p.x;
+      else if (p.x - m.anchorX > FLIP) { m.dir = 1; m.anchorX = p.x; m.sx = p.x; m.sy = p.y; }
+    }
+    touchInput.moveX = m.dir;
+    const dy = p.y - m.sy;
+    const dx = Math.abs(p.x - m.sx);
+    touchInput.moveY = Math.abs(dy) > 70 && Math.abs(dy) > dx * 1.5 ? Math.sign(dy) : 0;
   }
 
   private onUp(p: Phaser.Input.Pointer): void {

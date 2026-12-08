@@ -17,6 +17,8 @@ export const LEVELGEN = {
   spawnsPerScreen: 5.5, // spawn points per screen width (2 screens ~ 11)
   minSpawns: 6,
   maxSpawns: 16,
+  densityPerLevel: 1 / 40, // spawn points grow +2.5% per zone...
+  densityMax: 2.4, // ...up to 2.4x by zone ~57
   riseMargin: 24, // px of head-room kept below the max jump height
   reachSafety: 0.8, // only count 80% of the theoretical jump distance as reachable
 };
@@ -28,10 +30,10 @@ export const LEVELGEN = {
  */
 export const ENEMY = {
   hpBase: 18, // HP of a level-1 walker (about 2 sword hits)
-  hpBend: 0.025, // extra HP fraction per level on top of linear growth
+  hpBend: 0.07, // extra HP fraction per level on top of linear growth
   dmgBase: 7, // contact damage of a level-1 walker
   dmgPerLevel: 1.4, // + this per level
-  dmgBend: 0.01, // gentle compounding on the per-level part
+  dmgBend: 0.03, // compounding on the per-level part
   xpBase: 0.5, // XP of a level-1 walker (~40 kills to reach level 2)
   xpGrowth: 1.125, // XP per kill grows 12.5% per level (XP to level grows 17%), so levels slowly take longer
   respawnSeconds: 16, // every 16 s, empty spawn points refill (never above the cap)

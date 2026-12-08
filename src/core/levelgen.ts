@@ -80,9 +80,11 @@ function buildLayout(n: number, rng: Rng): LevelData {
   }
 
   // Spawn points on platforms, weighted by width. Avoid the entry zones on the ground.
+  // Higher zones are more crowded.
+  const density = Math.min(LEVELGEN.densityMax, 1 + (n - 1) * LEVELGEN.densityPerLevel);
   const spawnCount = Math.max(
     LEVELGEN.minSpawns,
-    Math.min(LEVELGEN.maxSpawns, Math.round((width / SW) * LEVELGEN.spawnsPerScreen)),
+    Math.min(Math.round(LEVELGEN.maxSpawns * density), Math.round((width / SW) * LEVELGEN.spawnsPerScreen * density)),
   );
   const spawns: SpawnPoint[] = [];
   let guard = 0;
