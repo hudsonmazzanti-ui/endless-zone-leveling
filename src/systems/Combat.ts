@@ -35,6 +35,11 @@ export class Combat {
   private auraT = 0;
   private minoCd = new Map<Enemy, number>();
   private time = 0;
+  /** Kill streak (Rush upgrades): stacks and seconds left. */
+  rushStacks = 0;
+  private rushT = 0;
+  /** Extra pets beyond the classic companion: wolf (ground biter), spirit (bolt caster), sapling (roots). */
+  private pets: Array<{ kind: 'wolf' | 'spirit' | 'sapling'; img: Phaser.GameObjects.Image; x: number; y: number; t: number }> = [];
   /** Monk Focus: seconds left on the self-buff. */
   focusT = 0;
   private focusFxT = 0;
@@ -87,7 +92,7 @@ export class Combat {
     const ranged = Object.keys(b.basic.components).some((id) => (b.basic.components[id] ?? 0) > 0 && ['projectile', 'ground'].includes(COMPONENTS[id]?.kind));
     this.autoRange = ranged ? 640 : 150 + 60 * b.stats.area;
     this.player.jumpVelocity = 820 * Math.sqrt(b.stats.jumpPower);
-    this.player.setScale(b.flags.minotaur ? 1.6 : 1);
+    this.player.setScale(Math.max(b.flags.minotaur ? 1.6 : 1, 1 + 0.16 * Math.min(6, b.flags.beastStage ?? 0)));
     this.player.setWeapon(this.scene, b.weapon);
     this.player.move = {
       airJumps: Math.min(2, b.flags.doubleJump ?? 0),
@@ -96,7 +101,8 @@ export class Combat {
       airDash: !!b.flags.airDash,
       momentum: b.flags.momentum ?? 0,
     };
-    this.player.horns = !!b.flags.minotaur;
+    this.player.horns = !!b.flags.minotaur || (b.flags.beastStage ?? 0) >= 2;
+    this.syncPets();
     if (b.flags.companion && !this.companion) {
       const hawk = b.weapon === 'bow';
       this.companion = this.scene.add
@@ -120,7 +126,8 @@ export class Combat {
 
   /** Damage multiplier from berserker and Focus. */
   private get power(): number {
-    return this.berserk * (this.focusActive ? 1 + (this.build.flags.focusDmg ?? 0) : 1);
+    const rush = 1 + this.rushStacks * 0.04 * (this.build.flags.killRush ?? 0);
+    return this.berserk * rush * (this.focusActive ? 1 + (this.build.flags.focusDmg ?? 0) : 1);
   }
 
   get attackInterval(): number {
@@ -131,7 +138,72 @@ export class Combat {
 
   /** Called on every kill: Unbroken extends Focus. */
   onKillFocus(): void {
-    if (this.focusActive && this.build.flags.focusChain) this.focusT += 0.5;
+    const f = this.build.flags;
+    if (this.focusActive && f.focusChain) this.focusT += 0.5;
+    // Kill streak: each kill adds a stack (more damage and speed), refreshed for 4 s.
+    if (f.killRush) {
+      this.rushStacks = Math.min(10 + 5 * Math.floor(f.killRush), this.rushStacks + 1);
+      this.rushT = 4;
+    }
+    if (f.killHeal) this.hp = Math.min(this.build.stats.maxHp, this.hp + this.build.stats.maxHp * 0.01 * f.killHeal);
+    if (f.killMana) this.mp = Math.min(this.build.stats.maxMana, this.mp + 2 * f.killMana);
+  }
+
+  private syncPets(): void {
+    const f = this.build.flags;
+    const want: Array<'wolf' | 'spirit' | 'sapling'> = [];
+    if (f.petWolf) want.push('wolf');
+    if (f.petSpirit) want.push('spirit');
+    if (f.petSapling) want.push('sapling');
+    for (const kind of want) {
+      if (this.pets.some((q) => q.kind === kind)) continue;
+      const tex =
+        kind === 'wolf' ? shapeTexture(this.scene, 'triangle', 0x8d8d9a, 16, 0x000000, 2)
+        : kind === 'spirit' ? shapeTexture(this.scene, 'circle', 0x80deea, 11, 0xffffff, 2)
+        : shapeTexture(this.scene, 'diamond', 0x66bb6a, 12, 0x1b5e20, 2);
+      this.pets.push({ kind, img: this.scene.add.image(this.player.x, this.player.y, tex).setDepth(49), x: this.player.x, y: this.player.y, t: 0.5 });
+    }
+  }
+
+  private updatePets(dt: number): void {
+    const p = this.player;
+    const f = this.build.flags;
+    const b = this.build;
+    const petPower = 1 + (f.petPower ?? 0);
+    this.pets.forEach((pet, i) => {
+      pet.t -= dt;
+      const lvl = pet.kind === 'wolf' ? f.petWolf : pet.kind === 'spirit' ? f.petSpirit : f.petSapling;
+      if (pet.kind === 'wolf') {
+        // Runs beside you on the ground and lunges at nearby enemies.
+        const target = this.attacks.nearestEnemy(pet.x, p.feetY - 20, 260);
+        const tx = target ? target.x : p.x - p.facing * (70 + i * 30);
+        pet.x += (tx - pet.x) * Math.min(1, dt * (target ? 9 : 5));
+        pet.y = p.feetY - 16 + (target && pet.t > 0.4 ? -18 : 0);
+        if (target && pet.t <= 0 && Math.abs(target.x - pet.x) < 70) {
+          pet.t = 0.6;
+          this.attacks.arcHit(pet.x, pet.y, 70, 0, Math.PI * 2, { ...this.packet(0.9 * lvl * petPower * this.power, 'companion'), knock: 1.5 });
+        }
+        pet.img.setFlipX(tx < pet.x);
+      } else {
+        // Floats above your shoulder and casts at the nearest enemy.
+        const tx = p.x + p.facing * -40 + (i - 1) * 30;
+        const ty = p.y - 90 - (pet.kind === 'spirit' ? 0 : -20);
+        pet.x += (tx - pet.x) * Math.min(1, dt * 6);
+        pet.y += (ty - pet.y) * Math.min(1, dt * 6);
+        const target = this.attacks.nearestEnemy(pet.x, pet.y, 600);
+        if (target && pet.t <= 0) {
+          if (pet.kind === 'spirit') {
+            pet.t = 0.9;
+            const dir = target.x >= pet.x ? 1 : -1;
+            this.attacks.fireComponent(COMPONENTS.magicbolt, 1, b.basic, b, pet.x, pet.y, dir, pet.y + 30, 'companion', 0.7 * lvl * petPower * this.power);
+          } else {
+            pet.t = 2.2;
+            this.attacks.fireComponent(COMPONENTS.hazard, 1, b.basic, b, target.x, target.y, 1, target.y + target.radius, 'companion', 1.2 * lvl * petPower * this.power);
+          }
+        }
+      }
+      pet.img.setPosition(pet.x, pet.y + (pet.kind === 'wolf' ? 0 : Math.sin(this.time * 3 + i) * 5));
+    });
   }
 
   get specialCooldownFrac(): number {
@@ -239,6 +311,15 @@ export class Combat {
         this.hitEnemy(e, { ...this.packet(0.8 * b.flags.minotaur, 'contact'), knock: 2.5 });
       }
     }
+
+    // Kill streak decays.
+    if (this.rushT > 0) {
+      this.rushT -= dt;
+      if (this.rushT <= 0) this.rushStacks = 0;
+    }
+    if (this.rushStacks > 0) p.moveSpeed = Math.max(p.moveSpeed, this.baseMoveSpeed * (1 + 0.02 * this.rushStacks));
+    else if (this.focusT <= 0) p.moveSpeed = this.baseMoveSpeed;
+    this.updatePets(dt);
 
     // Companion follows.
     if (this.companion) {

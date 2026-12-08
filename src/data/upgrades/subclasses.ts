@@ -141,4 +141,26 @@ export const SUBCLASS_PIECES: UpgradePiece[] = [
   up('zen', 'brawler', 'harmony', 'Harmony', 'stat', '+{v}% damage and +{h}% max HP', [{ op: 'statPct', stat: 'damage', value: 'v' }, { op: 'statPct', stat: 'maxHp', value: 'h' }], { v: r(0.12, 0.18), h: r(0.08, 0.12) }),
   up('zen', 'brawler', 'karma', 'Karma', 'stat', 'When hit: a chi shockwave both ways ({v}x power)', [{ op: 'trigger', on: 'hurt', component: 'shockwave', value: 'v' }], { v: r(1.6, 2.2) }, { maxStacks: 3 }),
   up('zen', 'brawler', 'nirvana', 'Nirvana', 'milestone', '+{v}% damage, +{d} defense and +{r} HP regen/s', [{ op: 'statPct', stat: 'damage', value: 'v' }, { op: 'statFlat', stat: 'defense', value: 'd' }, { op: 'statFlat', stat: 'hpRegen', value: 'r' }], { v: r(0.3, 0.4), d: r(8, 12), r: r(10, 15) }),
+
+  // ---------------- Druid ----------------
+  pick('ursine', 'druid', 'Ursine', 'Become a great bear: 2 beast stages now, +60% max HP, +12 defense', [
+    { op: 'flagAdd', flag: 'beastBonus', value: 2 }, { op: 'statPct', stat: 'maxHp', value: 0.6 }, { op: 'statFlat', stat: 'defense', value: 12 },
+  ]),
+  up('ursine', 'druid', 'maul', 'Maul', 'modifier', 'Claws +{v}% damage and +{s}% size', [{ op: 'mod', slot: 'basic', mod: 'damage', value: 'v' }, { op: 'mod', slot: 'basic', mod: 'size', value: 's' }], { v: r(0.25, 0.35), s: r(0.12, 0.18) }),
+  up('ursine', 'druid', 'fur', 'Iron Fur', 'stat', '+{v} defense and +{r} HP regen/s', [{ op: 'statFlat', stat: 'defense', value: 'v' }, { op: 'statFlat', stat: 'hpRegen', value: 'r' }], { v: r(5, 8), r: r(4, 6) }),
+  up('ursine', 'druid', 'colossus', 'Colossal Bear', 'milestone', '+{h}% max HP and +{v}% damage', [{ op: 'statPct', stat: 'maxHp', value: 'h' }, { op: 'statPct', stat: 'damage', value: 'v' }], { h: r(0.3, 0.4), v: r(0.3, 0.4) }),
+
+  pick('feral', 'druid', 'Feral', 'Become a stalking cat: +40% attack and move speed, +20% crit, and huge kill streaks', [
+    { op: 'statPct', stat: 'attackSpeed', value: 0.4 }, { op: 'statPct', stat: 'moveSpeed', value: 0.4 }, { op: 'statFlat', stat: 'critChance', value: 0.2 }, { op: 'flagAdd', flag: 'killRush', value: 2 },
+  ]),
+  up('feral', 'druid', 'pounce', 'Pounce', 'stat', '+{v}% attack speed and +{c}% crit damage', [{ op: 'statPct', stat: 'attackSpeed', value: 'v' }, { op: 'statFlat', stat: 'critDamage', value: 'c' }], { v: r(0.1, 0.15), c: r(0.25, 0.35) }),
+  up('feral', 'druid', 'rake', 'Rake', 'modifier', 'Claws bleed with poison x2 and +{v}% damage', [{ op: 'element', slot: 'basic', element: 'poison', value: 2 }, { op: 'mod', slot: 'basic', mod: 'damage', value: 'v' }], { v: r(0.15, 0.22) }, { maxStacks: 4 }),
+  up('feral', 'druid', 'apex', 'Apex Predator', 'milestone', 'Kill streaks grow bigger; +{v}% damage', [{ op: 'flagAdd', flag: 'killRush', value: 1 }, { op: 'statPct', stat: 'damage', value: 'v' }], { v: r(0.3, 0.4) }),
+
+  pick('wildheart', 'druid', 'Wildheart', 'Lead the wild: a wolf, a sapling and a spirit join you, and all pets hit 50% harder', [
+    { op: 'flagAdd', flag: 'petWolf', value: 1 }, { op: 'flagAdd', flag: 'petSapling', value: 1 }, { op: 'flagAdd', flag: 'petSpirit', value: 1 }, { op: 'flagAdd', flag: 'petPower', value: 0.5 },
+  ]),
+  up('wildheart', 'druid', 'bond', 'Wild Bond', 'stat', 'All pets deal +{v}% damage', [{ op: 'flagAdd', flag: 'petPower', value: 'v' }], { v: r(0.3, 0.45) }),
+  up('wildheart', 'druid', 'growl', 'Pack Growth', 'modifier', 'One of your pets grows stronger', [{ op: 'flagAdd', flag: 'petWolf', value: 1 }], {}, { maxStacks: 4 }),
+  up('wildheart', 'druid', 'grove', 'Sacred Grove', 'milestone', 'Sapling and spirit grow stronger; +{v}% damage', [{ op: 'flagAdd', flag: 'petSapling', value: 1 }, { op: 'flagAdd', flag: 'petSpirit', value: 1 }, { op: 'statPct', stat: 'damage', value: 'v' }], { v: r(0.25, 0.35) }),
 ];

@@ -6,16 +6,17 @@ import type { StatBlock } from '../core/stats';
 import type { SlotMods } from '../core/build';
 
 export type WeaponId = 'sword' | 'spear' | 'axe' | 'daggers' | 'hammer' | 'bow' | 'staff' | 'fists';
-export type ClassId = 'warrior' | 'archer' | 'wizard' | 'brawler';
+export type ClassId = 'warrior' | 'archer' | 'wizard' | 'brawler' | 'druid';
 
 /** Classes group starting kits (weapons). Class-only upgrades list the class in `classes`. */
 export const CLASSES: Record<ClassId, { name: string; blurb: string; kits: string[] }> = {
   warrior: { name: 'Warrior', blurb: 'Great-weapons fighter. Special swaps weapons with a unique strike. Unlock a new weapon every 3 levels.', kits: ['warrior', 'spear', 'axe', 'daggers', 'hammer'] },
   archer: { name: 'Archer', blurb: 'Fast ranged shots and arrow volleys.', kits: ['bow'] },
   wizard: { name: 'Wizard', blurb: 'Seeking magic bolts and an arcane nova. Fragile, lots of mana.', kits: ['staff'] },
+  druid: { name: 'Druid', blurb: 'Nature magic that slowly grows into a giant beast as you level.', kits: ['druid'] },
   brawler: { name: 'Monk', blurb: 'Fast, aggressive and hard to hurt, but fragile. Special: Focus, a self-buff.', kits: ['fists'] },
 };
-export const CLASS_ORDER: ClassId[] = ['warrior', 'archer', 'wizard', 'brawler'];
+export const CLASS_ORDER: ClassId[] = ['warrior', 'archer', 'wizard', 'brawler', 'druid'];
 
 export interface KitAttack {
   components: string[]; // component ids from data/components.ts
@@ -48,7 +49,7 @@ const BASE: StatBlock = {
 };
 const GROWTH: Partial<StatBlock> = { maxHp: 13, damage: 2.8, maxMana: 3, hpRegen: 0.2, manaRegen: 0.08, defense: 0.25 };
 
-export const KIT_ORDER = ['warrior', 'spear', 'axe', 'daggers', 'hammer', 'bow', 'staff', 'fists'];
+export const KIT_ORDER = ['warrior', 'spear', 'axe', 'daggers', 'hammer', 'bow', 'staff', 'fists', 'druid'];
 export const classOfKit = (kitId: string): ClassId => KITS[kitId]?.classId ?? 'warrior';
 
 /** Warriors unlock another weapon every few levels (their special swaps between them). */
@@ -204,5 +205,21 @@ export const KITS: Record<string, ClassKit> = {
     // Focus is a self-buff, not an attack: no components. Duration/power live in flags so upgrades can grow them.
     special: { components: [], manaCost: 10, cooldown: 9 },
     flags: { blinkDash: 1, focus: 1, focusDur: 4, focusDmg: 0.5, focusSpeed: 0.3 },
+  },
+  druid: {
+    id: 'druid',
+    classId: 'druid',
+    name: 'Wildstaff',
+    weapon: 'staff',
+    blurb: 'Piercing thorns and a roaring shockwave. Every 10 levels you grow into a bigger, clawed beast',
+    attackInterval: 0.34,
+    swingAnim: false,
+    weaponNoun: 'Thorns',
+    specialNoun: 'Roar',
+    baseStats: { ...BASE, maxHp: 120, hpRegen: 3, damage: 15, defense: 3, moveSpeed: 1.1, area: 1.05 },
+    growthPerLevel: { ...GROWTH, maxHp: 14, damage: 3.0, defense: 0.4, hpRegen: 0.3 },
+    basic: { components: ['thorn'], manaCost: 0, cooldown: 0, mods: { count: 1 } },
+    special: { components: ['shockwave', 'hazard'], manaCost: 14, cooldown: 2.6, twin: true, mods: { damage: 1.4 } },
+    flags: { druid: 1 },
   },
 };

@@ -140,6 +140,20 @@ export function computeBuild(c: Character): Build {
     stats.maxHp *= 1.5;
     stats.defense += 3 * build.flags.minotaur;
   }
+  // Druid: grows into a beast. One stage every 10 levels plus Primal upgrades, up to 6.
+  if (build.flags.druid) {
+    const stage = Math.min(6, Math.floor(c.level / 10) + (build.flags.beastBonus ?? 0));
+    build.flags.beastStage = stage;
+    if (stage > 0) {
+      stats.maxHp *= 1 + 0.22 * stage;
+      stats.damage *= 1 + 0.14 * stage;
+      stats.defense += 2.5 * stage;
+      stats.area *= 1 + 0.06 * stage;
+      // Claws join the thorns, and get stronger every stage.
+      build.basic.components.claw = (build.basic.components.claw ?? 0) + stage;
+      build.special.components.shockwave = (build.special.components.shockwave ?? 0) + Math.floor(stage / 2);
+    }
+  }
   return build;
 }
 

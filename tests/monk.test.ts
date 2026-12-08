@@ -36,7 +36,7 @@ describe('monk upgrades', () => {
 });
 
 describe('subclasses', () => {
-  for (const kit of ['warrior', 'bow', 'staff', 'fists']) {
+  for (const kit of ['warrior', 'bow', 'staff', 'fists', 'druid']) {
     it(`${kit}: level 50 offers three subclasses, then their upgrades appear`, () => {
       const c = newCharacter('Test', 'circle', 0xffffff, kit);
       c.level = 50;

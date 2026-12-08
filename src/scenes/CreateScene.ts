@@ -72,7 +72,7 @@ export class CreateScene extends Phaser.Scene {
     });
 
     // Colors: 2 rows of 6. In portrait every row below shifts down by dy.
-    const ox = portrait ? Math.round((width - 464) / 2) : 360;
+    const ox = portrait ? Math.round((width - CLASS_ORDER.length * 116) / 2) : 360;
     const dy = portrait ? inputY + 70 - 84 : 0;
     this.add.text(ox, 84 + dy, 'Color', { fontFamily: FONT, fontSize: '22px', color: '#ccc' });
     const sel = this.add.graphics();

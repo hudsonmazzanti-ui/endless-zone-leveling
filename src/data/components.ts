@@ -32,6 +32,8 @@ export const COMPONENTS: Record<string, ComponentDef> = {
   knife: { id: 'knife', name: 'Throwing knife', kind: 'projectile', damage: 0.75, radius: 10, speed: 760, range: 560, pierce: 0, spin: true, weaponSprite: true, noun: 'Knives' },
   punch: { id: 'punch', name: 'Punch', kind: 'melee', damage: 0.72, radius: 60, arc: 0.6, noun: 'Fists' },
   palm: { id: 'palm', name: 'Palm strike', kind: 'melee', damage: 1.1, radius: 115, arc: 1.15, noun: 'Palm' },
+  thorn: { id: 'thorn', name: 'Thorn', kind: 'projectile', damage: 1.0, radius: 11, speed: 720, range: 620, pierce: 1, noun: 'Thorn' },
+  claw: { id: 'claw', name: 'Claws', kind: 'melee', damage: 0.8, radius: 105, arc: 1.2, noun: 'Claw' },
   uppercut: { id: 'uppercut', name: 'Uppercut', kind: 'melee', damage: 2.8, radius: 110, arc: 1.1, noun: 'Uppercut' },
   magicbolt: { id: 'magicbolt', name: 'Magic bolt', kind: 'projectile', damage: 0.95, radius: 12, speed: 640, range: 640, pierce: 0, noun: 'Bolt' },
   arcanenova: { id: 'arcanenova', name: 'Arcane nova', kind: 'pulse', damage: 2.1, radius: 175, noun: 'Nova' },

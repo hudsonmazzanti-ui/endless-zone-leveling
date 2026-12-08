@@ -16,6 +16,7 @@ import { MILESTONE_PIECES } from './upgrades/milestones';
 import { MOVEMENT_PIECES } from './upgrades/movement';
 import { CLASS_PIECES } from './upgrades/classes';
 import { SUBCLASS_PIECES } from './upgrades/subclasses';
+import { EXTRA_PIECES } from './upgrades/extras';
 
 export type Category = 'stat' | 'modifier' | 'component' | 'milestone';
 export type SlotTarget = 'basic' | 'special' | 'both';
@@ -78,6 +79,7 @@ export const UPGRADES: UpgradePiece[] = [
   ...TRIGGER_PIECES,
   ...MILESTONE_PIECES,
   ...SUBCLASS_PIECES,
+  ...EXTRA_PIECES,
 ];
 
 export const UPGRADE_BY_ID: Record<string, UpgradePiece> = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));

@@ -140,7 +140,7 @@ export class GameScene extends Phaser.Scene {
     this.boss = null;
     if (level.isBoss && !bossDone) {
       this.boss = this.enemies.spawnBoss(level.width * 0.7);
-      this.banner(`GUARDIAN OF ZONE ${n}`);
+      this.banner(`${this.boss.def.name.toUpperCase()} - ZONE ${n}`);
     } else if (level.isBoss) {
       this.banner('SAFE ZONE - CHECKPOINT');
     }
@@ -223,7 +223,7 @@ export class GameScene extends Phaser.Scene {
     h.xpNext = xpToNext(this.character.level);
     h.specialCooldown = this.combat.specialCooldownFrac;
     h.specialAffordable = this.combat.canAffordSpecial;
-    h.boss = this.boss && this.boss.active ? { hp: this.boss.hp, maxHp: this.boss.maxHp, name: `Guardian  Lv ${this.boss.level}` } : null;
+    h.boss = this.boss && this.boss.active ? { hp: this.boss.hp, maxHp: this.boss.maxHp, name: `${this.boss.def.name}  Lv ${this.boss.level}` } : null;
     h.bannerT = Math.max(0, h.bannerT - dt);
 
     this.saveT += dt;

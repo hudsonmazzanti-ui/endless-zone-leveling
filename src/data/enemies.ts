@@ -41,10 +41,22 @@ export const ENEMIES: Record<string, EnemyDef> = {
     id: 'shooter', name: 'Shooter', shape: 'diamond', behavior: 'shooter', radius: 20, hpMul: 0.8, dmgMul: 0.85, xpMul: 1.25,
     speed: 60, unlockLevel: 9, weight: 5, aggroRange: 650, fireInterval: 2.4, projectileSpeed: 230, keepDistance: 260,
   },
+  // Bosses rotate every 10 zones: Guardian, Thunder Wyrm, Hive Queen, Guardian, ...
   boss: {
-    id: 'boss', name: 'Guardian', shape: 'hexagon', behavior: 'boss', radius: 62, hpMul: 15, dmgMul: 1.6, xpMul: 20,
+    id: 'boss', name: 'Guardian', shape: 'hexagon', behavior: 'boss', radius: 62, hpMul: 30, dmgMul: 1.6, xpMul: 60,
     speed: 90, unlockLevel: 10, weight: 0, dashSpeed: 560, fireInterval: 3, projectileSpeed: 260,
   },
+  boss_wyrm: {
+    id: 'boss_wyrm', name: 'Thunder Wyrm', shape: 'diamond', behavior: 'boss', radius: 58, hpMul: 28, dmgMul: 1.7, xpMul: 60,
+    speed: 110, unlockLevel: 20, weight: 0, projectileSpeed: 300,
+  },
+  boss_queen: {
+    id: 'boss_queen', name: 'Hive Queen', shape: 'star', behavior: 'boss', radius: 64, hpMul: 32, dmgMul: 1.5, xpMul: 60,
+    speed: 70, unlockLevel: 30, weight: 0, projectileSpeed: 250,
+  },
 };
+
+/** Which boss guards zone n (10, 20, 30, ...). */
+export const bossForZone = (n: number): EnemyDef => [ENEMIES.boss, ENEMIES.boss_wyrm, ENEMIES.boss_queen][Math.max(0, Math.floor(n / 10) - 1) % 3];
 
 export const SPAWNABLE = Object.values(ENEMIES).filter((e) => e.weight > 0);

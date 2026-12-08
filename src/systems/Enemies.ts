@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Enemy } from '../entities/Enemy';
-import { ENEMIES, SPAWNABLE, type EnemyDef } from '../data/enemies';
+import { bossForZone, ENEMIES, SPAWNABLE, type EnemyDef } from '../data/enemies';
 import { BUDGET, ENEMY } from '../data/balance';
 import type { LevelData } from '../core/level';
 import { shapeTexture } from './Shapes';
@@ -104,8 +104,18 @@ export class Enemies {
   spawnBoss(x: number): Enemy {
     const e = this.obtain();
     const g = this.level.platforms[0];
-    e.spawn(this.scene, ENEMIES.boss, this.level.number, x, g.y, g.x, g.x + g.w, -1);
+    e.spawn(this.scene, bossForZone(this.level.number), this.level.number, x, g.y, g.x, g.x + g.w, -1);
     return e;
+  }
+
+  /** Boss summons: a regular enemy on the ground near x (not tied to a spawn point). */
+  spawnMinion(defId: string, x: number): void {
+    let n = 0;
+    for (const e of this.list) if (e.active && e.def.behavior !== 'boss') n++;
+    if (n >= 8) return;
+    const g = this.level.platforms[0];
+    const e = this.obtain();
+    e.spawn(this.scene, ENEMIES[defId], Math.max(1, this.level.number), Math.max(g.x + 20, Math.min(g.x + g.w - 20, x)), g.y, g.x, g.x + g.w, -1);
   }
 
   /** Mark an enemy dead and free its spawn point (refilled at the next 16 s tick). */
