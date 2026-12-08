@@ -12,8 +12,12 @@ window.addEventListener('beforeinstallprompt', (e) => {
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /** One-time, dismissible prompt to install the game to the home screen. */
+let shownThisVisit = false;
+
 export function installPrompt(scene: Phaser.Scene): void {
-  if (!deferred && !isIOS()) return; // nothing useful to show (e.g. desktop without install support)
+  if (shownThisVisit) return;
+  if (!deferred && !isIOS()) return;
+  shownThisVisit = true; // nothing useful to show (e.g. desktop without install support)
   const { width, height } = scene.scale;
   const objs: Phaser.GameObjects.GameObject[] = [];
   const dismiss = () => {

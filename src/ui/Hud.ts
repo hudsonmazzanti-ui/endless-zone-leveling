@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FONT } from './widgets';
 import type { HudState } from '../scenes/GameScene';
+import { controlsBand } from './layout';
 
 /** Top-left: zone number, player level, HP/MP bars. Bottom: thin XP bar. */
 export class Hud {
@@ -47,18 +48,21 @@ export class Hud {
     bar(72, s.mp / s.maxMp, 0x1e88e5);
     this.hpText.setPosition(bx + bw / 2, 58).setText(`${Math.ceil(s.hp)} / ${Math.round(s.maxHp)}`);
     this.mpText.setPosition(bx + bw / 2, 80).setText(`${Math.floor(s.mp)} / ${Math.round(s.maxMp)}`);
-    // XP bar along the bottom edge.
-    g.fillStyle(0x000000, 0.5).fillRect(0, height - 8, width, 8);
-    g.fillStyle(0xffd54f, 1).fillRect(0, height - 8, (width * s.xp) / Math.max(1, s.xpNext), 8);
-    this.xpText.setPosition(width / 2, height - 9).setText(`XP ${Math.floor(s.xp)} / ${s.xpNext}`);
+    // XP bar along the bottom of the play area (above the controls panel in portrait).
+    const xb = height - controlsBand(this.scene);
+    g.fillStyle(0x000000, 0.5).fillRect(0, xb - 8, width, 8);
+    g.fillStyle(0xffd54f, 1).fillRect(0, xb - 8, (width * s.xp) / Math.max(1, s.xpNext), 8);
+    this.xpText.setPosition(width / 2, xb - 9).setText(`XP ${Math.floor(s.xp)} / ${s.xpNext}`);
 
     // Boss HP bar across the top.
     if (s.boss) {
-      const w = Math.min(640, width * 0.5);
+      const narrow = width < 900;
+      const w = narrow ? width - 60 : Math.min(640, width * 0.5);
       const x = width / 2 - w / 2;
-      g.fillStyle(0x000000, 0.65).fillRoundedRect(x - 3, 18, w + 6, 24, 8);
-      g.fillStyle(0xb71c1c, 1).fillRoundedRect(x, 21, (w * Math.max(0, s.boss.hp)) / s.boss.maxHp, 18, 6);
-      this.bossText.setVisible(true).setPosition(width / 2, 54).setText(s.boss.name);
+      const by = narrow ? 108 : 18;
+      g.fillStyle(0x000000, 0.65).fillRoundedRect(x - 3, by, w + 6, 24, 8);
+      g.fillStyle(0xb71c1c, 1).fillRoundedRect(x, by + 3, (w * Math.max(0, s.boss.hp)) / s.boss.maxHp, 18, 6);
+      this.bossText.setVisible(true).setPosition(width / 2, by + 36).setText(s.boss.name);
     } else this.bossText.setVisible(false);
 
     if (s.bannerT > 0) {

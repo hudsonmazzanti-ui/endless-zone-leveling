@@ -4,6 +4,7 @@ import type { GameScene } from './GameScene';
 import { describe, generateOffer, isMilestoneLevel, takeOffer, countTaken, type Offer } from '../core/upgrades';
 import { UPGRADE_BY_ID } from '../data/upgrades';
 import { autosave } from '../core/session';
+import { isPortrait } from '../ui/layout';
 
 const CAT_COLORS: Record<string, number> = { stat: 0x2e7d32, modifier: 0x1565c0, component: 0x6a1b9a, milestone: 0xc77800 };
 const CAT_LABEL: Record<string, string> = { stat: 'STAT', modifier: 'MODIFIER', component: 'NEW PIECE', milestone: 'MILESTONE' };
@@ -63,20 +64,33 @@ export class LevelUpScene extends Phaser.Scene {
     add(this.add.text(width / 2, 96, 'Choose one upgrade', { fontFamily: FONT, fontSize: '22px', color: '#ddd' }).setOrigin(0.5));
 
     const n = this.offers.length;
-    const cw = Math.min(340, (width - 80) / 3 - 20);
-    const ch = Math.min(420, height - 200);
-    const gap = 24;
+    const portrait = isPortrait(this);
+    // Landscape: cards side by side. Portrait: stacked full-width cards.
+    const cw = portrait ? width - 48 : Math.min(340, (width - 80) / 3 - 20);
+    const gap = portrait ? 18 : 24;
+    const ch = portrait ? Math.min(330, (height - 150 - 40 - gap * (n - 1)) / n) : Math.min(420, height - 200);
     const total = n * cw + (n - 1) * gap;
     this.offers.forEach((offer, i) => {
       const piece = UPGRADE_BY_ID[offer.id];
-      const x = width / 2 - total / 2 + cw / 2 + i * (cw + gap);
-      const y = 130 + ch / 2;
+      const x = portrait ? width / 2 : width / 2 - total / 2 + cw / 2 + i * (cw + gap);
+      const y = portrait ? 140 + ch / 2 + i * (ch + gap) : 130 + ch / 2;
       const color = CAT_COLORS[piece.category] ?? 0x444444;
       const bg = add(this.add.graphics());
       bg.fillStyle(0x16162a, 0.97).fillRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 18);
-      bg.fillStyle(color, 1).fillRoundedRect(x - cw / 2, y - ch / 2, cw, 46, { tl: 18, tr: 18, bl: 0, br: 0 });
+      bg.fillStyle(color, 1).fillRoundedRect(x - cw / 2, y - ch / 2, cw, 40, { tl: 18, tr: 18, bl: 0, br: 0 });
       bg.lineStyle(3, color, 1).strokeRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 18);
-      add(this.add.text(x, y - ch / 2 + 23, CAT_LABEL[piece.category] ?? '', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5));
+      add(this.add.text(x, y - ch / 2 + 20, CAT_LABEL[piece.category] ?? '', { fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5));
+      const owned = countTaken(c, offer.id);
+      if (portrait) {
+        // Name and description on the left, Take button on the right.
+        const tx = x - cw / 2 + 22;
+        const textW = cw - 230;
+        add(this.add.text(tx, y - ch / 2 + 54, piece.name, { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#fff', wordWrap: { width: textW } }));
+        add(this.add.text(tx, y - ch / 2 + 100, describe(offer.id, offer.rolls), { fontFamily: FONT, fontSize: '21px', color: '#e0e0ff', wordWrap: { width: textW } }));
+        if (owned > 0) add(this.add.text(tx, y + ch / 2 - 34, `Stack ${owned + 1}`, { fontFamily: FONT, fontSize: '18px', color: '#ffd54f' }));
+        add(makeButton(this, x + cw / 2 - 100, y + 20, 170, 80, 'Take', () => this.pick(offer), { color }));
+        return;
+      }
       add(
         this.add
           .text(x, y - ch / 2 + 90, piece.name, { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#fff', align: 'center', wordWrap: { width: cw - 30 } })
@@ -87,7 +101,6 @@ export class LevelUpScene extends Phaser.Scene {
           .text(x, y - 10, describe(offer.id, offer.rolls), { fontFamily: FONT, fontSize: '21px', color: '#e0e0ff', align: 'center', wordWrap: { width: cw - 36 } })
           .setOrigin(0.5),
       );
-      const owned = countTaken(c, offer.id);
       if (owned > 0) {
         add(this.add.text(x, y + ch / 2 - 90, `Stack ${owned + 1}`, { fontFamily: FONT, fontSize: '18px', color: '#ffd54f' }).setOrigin(0.5));
       }

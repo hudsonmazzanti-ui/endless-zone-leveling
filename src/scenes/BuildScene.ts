@@ -38,7 +38,8 @@ export class BuildScene extends Phaser.Scene {
     this.add.rectangle(0, 0, width, height, 0x0e0e1f, 1).setOrigin(0).setInteractive();
 
     // Left: preview + names + stats.
-    const lw = Math.min(520, width * 0.42);
+    const portrait = height > width;
+    const lw = portrait ? width - 40 : Math.min(520, width * 0.42);
     const g = this.add.graphics();
     g.fillStyle(0x1b1b36, 1).fillRoundedRect(20, 20, lw, 230, 16);
     g.fillStyle(0x2a2a50, 1).fillRect(20, 210, lw, 4);
@@ -59,13 +60,13 @@ export class BuildScene extends Phaser.Scene {
     const sy = n2.y + n2.height + 10;
     const lines = statLines(this.b);
     const half = Math.ceil(lines.length / 2);
-    this.add.text(20, sy, lines.slice(0, half).join('\n'), { ...style, fontSize: '15px', color: '#ddd', lineSpacing: 3 });
-    this.add.text(20 + lw / 2, sy, lines.slice(half).join('\n'), { ...style, fontSize: '15px', color: '#ddd', lineSpacing: 3 });
+    const st1 = this.add.text(20, sy, lines.slice(0, half).join('\n'), { ...style, fontSize: '15px', color: '#ddd', lineSpacing: 3 });
+    const st2 = this.add.text(20 + lw / 2, sy, lines.slice(half).join('\n'), { ...style, fontSize: '15px', color: '#ddd', lineSpacing: 3 });
 
-    // Right: every upgrade, grouped, scrollable.
-    const rx = lw + 50;
+    // Every upgrade, grouped, scrollable: on the right in landscape, below the stats in portrait.
+    const rx = portrait ? 20 : lw + 50;
     const rw = width - rx - 20;
-    const top = 20;
+    const top = portrait ? sy + Math.max(st1.height, st2.height) + 24 : 20;
     const bottom = height - 100;
     const groups = groupedUpgrades(c);
     let text = '';
@@ -84,15 +85,15 @@ export class BuildScene extends Phaser.Scene {
       list.y = top - scroll;
     };
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (p.isDown && p.x > rx) setScroll(scroll - (p.y - p.prevPosition.y));
+      if (p.isDown && p.x > rx && p.y > top) setScroll(scroll - (p.y - p.prevPosition.y));
     });
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => setScroll(scroll + dy));
 
-    makeButton(this, width / 2 - 170, height - 50, 300, 60, 'Copy build summary', async () => {
+    makeButton(this, width / 2 - (portrait ? 130 : 170), height - 50, portrait ? 260 : 300, 60, portrait ? 'Copy summary' : 'Copy build summary', async () => {
       const ok = await copyText(buildSummary(c));
       toast(this, ok ? 'Build summary copied' : 'Could not copy', ok ? '#9cff9c' : '#ff8a80');
     }, { fontSize: 22 });
-    makeButton(this, width / 2 + 170, height - 50, 240, 60, 'Back', () => this.back(), { color: 0x555577 });
+    makeButton(this, width / 2 + (portrait ? 150 : 170), height - 50, portrait ? 200 : 240, 60, 'Back', () => this.back(), { color: 0x555577 });
     this.input.keyboard?.once('keydown-ESC', () => this.back());
   }
 

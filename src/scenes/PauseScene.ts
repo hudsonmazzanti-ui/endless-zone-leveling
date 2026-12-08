@@ -17,7 +17,7 @@ export class PauseScene extends Phaser.Scene {
     this.add.rectangle(0, 0, width, height, 0x000000, 0.72).setOrigin(0).setInteractive();
     this.add.text(width / 2, 50, 'PAUSED', { fontFamily: FONT, fontSize: '48px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
     this.add
-      .text(width / 2, 100, `${c.name}  ·  Lv ${c.level}  ·  Zone ${g.worldLevel}  ·  Furthest ${c.furthestLevel}`, { fontFamily: FONT, fontSize: '20px', color: '#bbb' })
+      .text(width / 2, 100, `${c.name}  ·  Lv ${c.level}  ·  Zone ${g.worldLevel}  ·  Furthest ${c.furthestLevel}`, { fontFamily: FONT, fontSize: '20px', color: '#bbb', align: 'center', wordWrap: { width: width - 40 } })
       .setOrigin(0.5);
     this.add
       .text(width / 2, 136, `Attack: ${slotName(c, g.build, 'basic')}\nSpecial: ${slotName(c, g.build, 'special')}`, {
@@ -25,20 +25,22 @@ export class PauseScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
 
-    const colX = [width / 2 - 180, width / 2 + 180];
+    const narrow = width < 800;
+    const bw2 = narrow ? 300 : 320;
+    const colX = narrow ? [width / 2 - 160, width / 2 + 160] : [width / 2 - 180, width / 2 + 180];
     let y = 230;
-    makeButton(this, colX[0], y, 320, 62, 'Resume', () => this.resume());
-    makeButton(this, colX[1], y, 320, 62, 'Build', () => {
+    makeButton(this, colX[0], y, bw2, 62, 'Resume', () => this.resume());
+    makeButton(this, colX[1], y, bw2, 62, 'Build', () => {
       this.scene.launch('Build', { from: 'Pause' });
       this.scene.sleep();
     });
     y += 78;
-    makeButton(this, colX[0], y, 320, 62, 'Export save code', async () => {
+    makeButton(this, colX[0], y, bw2, 62, 'Export save code', async () => {
       autosave();
       const ok = await copyText(exportCode(c));
       toast(this, ok ? 'Save code copied to clipboard' : 'Could not copy: clipboard blocked', ok ? '#9cff9c' : '#ff8a80');
     }, { fontSize: 24 });
-    makeButton(this, colX[1], y, 320, 62, 'Save & quit', () => {
+    makeButton(this, colX[1], y, bw2, 62, 'Save & quit', () => {
       autosave();
       this.scene.stop('UI');
       this.scene.stop('Game');
@@ -50,7 +52,7 @@ export class PauseScene extends Phaser.Scene {
     const targets = [1, ...c.checkpoints];
     this.add.text(width / 2, y, 'Teleport to checkpoint', { fontFamily: FONT, fontSize: '20px', color: '#ccc' }).setOrigin(0.5);
     y += 44;
-    const shown = targets.slice(-6);
+    const shown = targets.slice(narrow ? -5 : -6);
     const bw = 110;
     const startX = width / 2 - ((shown.length - 1) * (bw + 12)) / 2;
     shown.forEach((lvl, i) => {

@@ -16,6 +16,7 @@ import { xpFalloff, xpToNext } from '../data/balance';
 import type { Enemy } from '../entities/Enemy';
 import type { LevelData } from '../core/level';
 import { Autoplay } from '../systems/Autoplay';
+import { controlsBand } from '../ui/layout';
 
 /** Values the HUD reads each frame. */
 export interface HudState {
@@ -97,7 +98,9 @@ export class GameScene extends Phaser.Scene {
     });
     document.addEventListener('visibilitychange', this.onHide);
     window.addEventListener('pagehide', autosave);
+    this.scale.on('resize', this.layoutCamera, this);
     this.events.once('shutdown', () => {
+      this.scale.off('resize', this.layoutCamera, this);
       document.removeEventListener('visibilitychange', this.onHide);
       window.removeEventListener('pagehide', autosave);
       autosave();
@@ -148,15 +151,33 @@ export class GameScene extends Phaser.Scene {
     p.facing = from === 'right' ? -1 : 1;
 
     const cam = this.cameras.main;
-    // The camera can scroll over the aprons, so the player stays near the middle of the screen
-    // (never under the touch buttons) all the way to the exit gates.
-    cam.setBounds(-WORLD.apron, 0, level.width + WORLD.apron * 2, WORLD.height);
+    this.layoutCamera();
     cam.startFollow(p.sprite, true, 0.15, 0.15);
     cam.centerOn(p.sprite.x, WORLD.height / 2);
     cam.fadeIn(180, 0, 0, 0);
     this.dev.levelEnterTime = this.clockT;
     this.cleared = false;
     autosave();
+  }
+
+  /**
+   * Fit the camera to the play area: in portrait the touch controls get their own band at the
+   * bottom, and the view zooms so the whole level height fits with some sky above.
+   * The camera can scroll over the aprons, so the player stays near the middle all the way to the gates.
+   */
+  layoutCamera(): void {
+    const level = this.levelView?.level;
+    if (!level) return;
+    const cam = this.cameras.main;
+    const { width, height } = this.scale;
+    const band = controlsBand(this);
+    const viewH = height - band;
+    cam.setViewport(0, 0, width, viewH);
+    const zoom = Phaser.Math.Clamp(viewH / (WORLD.height + (band ? 180 : 0)), 0.8, 2);
+    cam.setZoom(zoom);
+    const visH = viewH / zoom;
+    const top = Math.min(0, WORLD.height - visH);
+    cam.setBounds(-WORLD.apron, top, level.width + WORLD.apron * 2, WORLD.height - top);
   }
 
   banner(text: string): void {

@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
-import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { PauseScene } from './scenes/PauseScene';
@@ -18,8 +17,9 @@ try {
   // Offline play is optional.
 }
 
-export const GAME_HEIGHT = 720;
-export const GAME_WIDTH = 1280;
+// Portrait first: 720 wide, height grows to fit the phone.
+export const GAME_WIDTH = 720;
+export const GAME_HEIGHT = 1280;
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -28,7 +28,7 @@ const game = new Phaser.Game({
   width: GAME_WIDTH,
   height: GAME_HEIGHT,
   scale: {
-    // EXPAND keeps the height at 720 and widens the view on long phones.
+    // EXPAND fits 720x1280 and grows the long side to fill the screen.
     mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
@@ -36,8 +36,11 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
   fps: { target: 60 },
   render: { antialias: true, powerPreference: 'high-performance' },
-  scene: [BootScene, TitleScene, SlotsScene, CreateScene, GameScene, UIScene, PauseScene, LevelUpScene, BuildScene],
+  scene: [BootScene, SlotsScene, CreateScene, GameScene, UIScene, PauseScene, LevelUpScene, BuildScene],
 });
+
+declare const __BUILD_ID__: string;
+(window as unknown as { __BUILD_ID__: string }).__BUILD_ID__ = `build ${__BUILD_ID__}`;
 
 // Expose for debugging in the console.
 (window as unknown as { game: Phaser.Game }).game = game;

@@ -11,8 +11,8 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" href="icons/favicon.png" />
     <title>Endless Zone Leveling</title>
-    <!-- Critical styles are inline so the rotate screen always looks right, even if a cached
-         stylesheet or script fails to load. -->
+
+
     <style>
       html, body {
         margin: 0; padding: 0; width: 100%; height: 100%;
@@ -30,27 +30,18 @@
         flex-direction: column; align-items: center; justify-content: center; gap: 24px;
         font-size: 20px; text-align: center;
       }
-      #rotate .phone {
-        width: 60px; height: 100px; border: 4px solid #e8e8ff; border-radius: 10px;
-        animation: rot 2s ease-in-out infinite;
-      }
-      @keyframes rot { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
       .overlay button {
         font: inherit; font-size: 15px; color: #9aa0ff; background: none;
         border: 2px solid #9aa0ff66; border-radius: 10px; padding: 8px 18px;
       }
-      body.portrait #rotate { display: flex; }
       body.stuck #recover { display: flex; }
+      #tag { position: fixed; left: 8px; bottom: 6px; z-index: 6; font-size: 11px; color: #555a88; pointer-events: none; }
       #recover p.small { font-size: 13px; opacity: 0.7; max-width: 80vw; word-break: break-word; margin: 0; }
     </style>
   </head>
   <body>
     <div id="game"></div>
-    <div id="rotate" class="overlay">
-      <div class="phone"></div>
-      <p>Rotate your phone to landscape</p>
-      <button id="rotate-skip" type="button">Tap anywhere to play anyway</button>
-    </div>
+    <div id="tag"></div>
     <div id="recover" class="overlay">
       <p id="recover-msg">The game didn't finish loading.</p>
       <p id="recover-detail" class="small"></p>
@@ -58,14 +49,8 @@
       <button id="recover-close" type="button">Keep playing</button>
     </div>
     <script>
-      // Rotate screen: plain inline script so it works even if the game bundle fails to load.
+      // Plain inline script so errors show even if the game bundle fails to load.
       (function () {
-        var skipped = false;
-        var touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-        function check() {
-          var w = window.innerWidth, h = window.innerHeight;
-          document.body.classList.toggle('portrait', touch && h > w * 1.05 && !skipped);
-        }
         // Buttons answer touchend as well as click, since some phones never send the click.
         function onTap(id, fn) {
           var el = document.getElementById(id), done = 0;
@@ -73,11 +58,17 @@
           el.addEventListener('touchend', go);
           el.addEventListener('click', go);
         }
-        onTap('rotate', function () { skipped = true; check(); });
-        window.addEventListener('resize', check);
-        window.addEventListener('orientationchange', function () { setTimeout(check, 250); });
-        setInterval(check, 1000);
-        check();
+        // Tiny version + tap counter, drawn by the page itself, so a screenshot shows
+        // which build is running and whether the phone's taps reach the page.
+        var taps = 0, tag = document.getElementById('tag');
+        function drawTag() {
+          var sc = window.game && window.game.scene && window.game.scene.getScenes ? window.game.scene.getScenes(true).map(function (x) { return x.scene.key; }).join(',') : 'loading';
+          tag.textContent = (window.__BUILD_ID__ || '') + ' · taps ' + taps + ' · ' + sc;
+          tag.style.display = /Game|UI/.test(sc) ? 'none' : 'block';
+        }
+        window.addEventListener('touchstart', function () { taps++; drawTag(); }, { passive: true, capture: true });
+        window.addEventListener('mousedown', function () { taps++; drawTag(); }, { capture: true });
+        setInterval(drawTag, 1000);
 
         // If the game never starts (for example a stale offline copy), offer a clean reload.
         setTimeout(function () {

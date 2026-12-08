@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { touchInput } from './InputState';
+import { controlsBand } from '../ui/layout';
 
 interface Button {
   id: 'attack' | 'special' | 'jump';
@@ -27,6 +28,8 @@ export class TouchControls {
   private joyPointer: number | null = null;
   private joyBase = new Phaser.Math.Vector2();
   private joyG: Phaser.GameObjects.Graphics;
+  private bandG: Phaser.GameObjects.Graphics;
+  private band = 0;
   private buttons: Button[] = [];
   /** 0..1 cooldown left on special, and whether mana is enough. Set by the game each frame. */
   specialCooldown = 0;
@@ -35,6 +38,7 @@ export class TouchControls {
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    this.bandG = scene.add.graphics().setDepth(999);
     this.joyG = scene.add.graphics().setDepth(1000);
     const defs: Array<Omit<Button, 'g' | 't' | 'pointer' | 'x' | 'y'>> = [
       // Jump is the bottom-most and biggest: easiest to hit.
@@ -63,6 +67,13 @@ export class TouchControls {
 
   private layout(): void {
     const { width, height } = this.scene.scale;
+    this.band = controlsBand(this.scene);
+    this.bandG.clear();
+    if (this.band > 0) {
+      // Portrait: the controls live in their own panel under the play area.
+      this.bandG.fillStyle(0x0e0e1f, 1).fillRect(0, height - this.band, width, this.band);
+      this.bandG.fillStyle(0x3949ab, 0.6).fillRect(0, height - this.band, width, 3);
+    }
     for (const b of this.buttons) {
       b.x = width - b.dx;
       b.y = height - b.dy;
@@ -81,8 +92,10 @@ export class TouchControls {
         return;
       }
     }
-    // Floating joystick: anywhere in the left half, below the top HUD strip.
-    if (this.joyPointer === null && p.x < width / 2 && p.y > 100) {
+    // Floating joystick: anywhere in the left half (of the controls panel in portrait).
+    const { height } = this.scene.scale;
+    const minY = this.band > 0 ? height - this.band : 100;
+    if (this.joyPointer === null && p.x < width / 2 && p.y > minY) {
       this.joyPointer = p.id;
       this.joyBase.set(p.x, p.y);
       this.updateJoy(p);
@@ -140,6 +153,7 @@ export class TouchControls {
     this.visible = v;
     if (!v) this.releaseAll();
     this.joyG.setVisible(v);
+    this.bandG.setVisible(v);
     for (const b of this.buttons) {
       b.g.setVisible(v);
       b.t.setVisible(v);
@@ -150,6 +164,13 @@ export class TouchControls {
     if (!this.visible) return;
     const jg = this.joyG;
     jg.clear();
+    if (this.joyPointer === null && this.band > 0) {
+      // Idle hint showing where the stick lives.
+      const { width, height } = this.scene.scale;
+      const hx = width * 0.25, hy = height - this.band / 2;
+      jg.lineStyle(3, 0xffffff, 0.15).strokeCircle(hx, hy, JOY_RADIUS);
+      jg.fillStyle(0xffffff, 0.12).fillCircle(hx, hy, 36);
+    }
     if (this.joyPointer !== null) {
       jg.fillStyle(0xffffff, 0.12).fillCircle(this.joyBase.x, this.joyBase.y, JOY_RADIUS);
       jg.lineStyle(3, 0xffffff, 0.35).strokeCircle(this.joyBase.x, this.joyBase.y, JOY_RADIUS);

@@ -1,6 +1,6 @@
 # Endless Zone Leveling
 
-A mobile-first, landscape, 2D side-scrolling action platformer with an endless MapleStory-style grind
+A mobile-first, portrait (vertical), 2D side-scrolling action platformer with an endless MapleStory-style grind
 and a randomized, stacking upgrade system. Phaser 3 + TypeScript + Vite, installable as a PWA.
 
 Play: https://hudsonmazzanti-ui.github.io/endless-zone-leveling/

@@ -18,10 +18,12 @@ export class LevelView {
     this.level = level;
     const theme = themeForLevel(Math.max(1, level.number));
     // Sky gradient, fixed to the camera.
-    this.bg = scene.add.graphics().setScrollFactor(0).setDepth(-100);
+    // Fixed sideways, scrolls vertically with the world; oversized so any zoom stays covered.
+    this.bg = scene.add.graphics().setScrollFactor(0, 1).setDepth(-100);
     const vw = Math.max(scene.scale.width, 2000);
+    this.bg.fillStyle(theme.sky, 1).fillRect(-2000, -2000, vw + 4000, 2000);
     this.bg.fillGradientStyle(theme.sky, theme.sky, theme.skyBottom, theme.skyBottom, 1);
-    this.bg.fillRect(0, 0, vw, WORLD.height);
+    this.bg.fillRect(-2000, 0, vw + 4000, WORLD.height);
 
     // Distant parallax hills, deterministic per level.
     this.far = scene.add.graphics().setScrollFactor(0.3, 1).setDepth(-90);
