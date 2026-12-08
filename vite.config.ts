@@ -4,8 +4,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 // BASE_PATH is set by the GitHub Pages workflow (e.g. /endless-zone-leveling/).
 const base = process.env.BASE_PATH ?? '/';
 
+// Short build id shown on the title screen so we can tell which version a phone is running.
+const buildId = (process.env.GITHUB_SHA ?? 'local').slice(0, 7);
+
 export default defineConfig({
   base,
+  define: { __BUILD_ID__: JSON.stringify(buildId) },
   build: { target: 'es2020', chunkSizeWarningLimit: 2000 },
   plugins: [
     VitePWA({

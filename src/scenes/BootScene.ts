@@ -8,9 +8,10 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     if (navigator.storage?.persist) {
-      navigator.storage.persisted().then((p) => {
-        if (!p) navigator.storage.persist().catch(() => undefined);
-      });
+      navigator.storage
+        .persisted()
+        .then((p) => (p ? undefined : navigator.storage.persist()))
+        .catch(() => undefined);
     }
     this.scene.start('Title');
   }

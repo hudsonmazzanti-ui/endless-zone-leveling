@@ -41,6 +41,7 @@
       }
       body.portrait #rotate { display: flex; }
       body.stuck #recover { display: flex; }
+      #recover p.small { font-size: 13px; opacity: 0.7; max-width: 80vw; word-break: break-word; margin: 0; }
     </style>
   </head>
   <body>
@@ -51,8 +52,10 @@
       <button id="rotate-skip" type="button">Play anyway</button>
     </div>
     <div id="recover" class="overlay">
-      <p>The game didn't finish loading.</p>
+      <p id="recover-msg">The game didn't finish loading.</p>
+      <p id="recover-detail" class="small"></p>
       <button id="recover-btn" type="button">Tap to reload</button>
+      <button id="recover-close" type="button">Keep playing</button>
     </div>
     <script>
       // Rotate screen: plain inline script so it works even if the game bundle fails to load.
@@ -63,7 +66,14 @@
           var w = window.innerWidth, h = window.innerHeight;
           document.body.classList.toggle('portrait', touch && h > w * 1.05 && !skipped);
         }
-        document.getElementById('rotate-skip').addEventListener('click', function () { skipped = true; check(); });
+        // Buttons answer touchend as well as click, since some phones never send the click.
+        function onTap(id, fn) {
+          var el = document.getElementById(id), done = 0;
+          function go(e) { var t = Date.now(); if (t - done < 600) return; done = t; if (e && e.cancelable) e.preventDefault(); fn(); }
+          el.addEventListener('touchend', go);
+          el.addEventListener('click', go);
+        }
+        onTap('rotate-skip', function () { skipped = true; check(); });
         window.addEventListener('resize', check);
         window.addEventListener('orientationchange', function () { setTimeout(check, 250); });
         setInterval(check, 1000);
@@ -71,9 +81,26 @@
 
         // If the game never starts (for example a stale offline copy), offer a clean reload.
         setTimeout(function () {
-          if (!window.game) document.body.classList.add('stuck');
+          if (!(window.game && window.game.scene)) document.body.classList.add('stuck');
         }, 10000);
-        document.getElementById('recover-btn').addEventListener('click', function () {
+        // Any error while starting shows on screen, so a screenshot tells us what broke.
+        var errors = [];
+        function report(msg) {
+          errors.push(String(msg).slice(0, 200));
+          document.getElementById('recover-msg').textContent = 'Something went wrong starting the game.';
+          document.getElementById('recover-detail').textContent = errors.slice(-3).join(' | ') +
+            ' [' + window.innerWidth + 'x' + window.innerHeight + (window.game && window.game.scene ? ', game loaded' : ', game not loaded') + ']';
+          document.body.classList.add('stuck');
+        }
+        window.__reportError = report;
+        window.addEventListener('error', function (e) {
+          report((e.message || 'Load error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e.reason; report('Promise: ' + (r && r.message ? r.message : r));
+        });
+        onTap('recover-close', function () { document.body.classList.remove('stuck'); });
+        onTap('recover-btn', function () {
           var jobs = [];
           if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
             return Promise.all(rs.map(function (r) { return r.unregister(); }));
