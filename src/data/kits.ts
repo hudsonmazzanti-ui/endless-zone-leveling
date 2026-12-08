@@ -13,7 +13,7 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; kits: strin
   warrior: { name: 'Warrior', blurb: 'Tough melee fighter. Pick a weapon.', kits: ['warrior', 'spear', 'axe', 'daggers', 'hammer'] },
   archer: { name: 'Archer', blurb: 'Fast ranged shots and arrow volleys.', kits: ['bow'] },
   wizard: { name: 'Wizard', blurb: 'Seeking magic bolts and an arcane nova. Fragile, lots of mana.', kits: ['staff'] },
-  brawler: { name: 'Brawler', blurb: 'Rapid punches and a dashing uppercut. Hits hard up close.', kits: ['fists'] },
+  brawler: { name: 'Monk', blurb: 'Fast, aggressive and hard to hurt, but fragile. Special: Focus, a self-buff.', kits: ['fists'] },
 };
 export const CLASS_ORDER: ClassId[] = ['warrior', 'archer', 'wizard', 'brawler'];
 
@@ -176,15 +176,16 @@ export const KITS: Record<string, ClassKit> = {
     classId: 'brawler',
     name: 'Fists',
     weapon: 'fists',
-    blurb: 'Rapid punches; special is a dashing uppercut',
-    attackInterval: 0.22,
+    blurb: 'Lightning-fast punches. Low health but high defense and regen. Focus: a burst of damage and speed',
+    attackInterval: 0.16,
     swingAnim: false,
-    weaponNoun: 'Fists',
-    specialNoun: 'Uppercut',
-    baseStats: { ...BASE, maxHp: 120, damage: 9, defense: 2, moveSpeed: 1.06, critChance: 0.08 },
-    growthPerLevel: { ...GROWTH, maxHp: 15, damage: 1.5, defense: 0.35 },
-    basic: { components: ['punch'], manaCost: 0, cooldown: 0 },
-    special: { components: ['uppercut'], manaCost: 12, cooldown: 2.5 },
-    flags: { blinkDash: 1 },
+    weaponNoun: 'Palm',
+    specialNoun: 'Focus',
+    baseStats: { ...BASE, maxHp: 60, hpRegen: 5, defense: 4, damage: 14, moveSpeed: 1.4, jumpPower: 1.3, manaRegen: 4, critChance: 0.1 },
+    growthPerLevel: { ...GROWTH, maxHp: 7, hpRegen: 0.5, defense: 0.6, damage: 3.4 },
+    basic: { components: ['palm'], manaCost: 0, cooldown: 0 },
+    // Focus is a self-buff, not an attack: no components. Duration/power live in flags so upgrades can grow them.
+    special: { components: [], manaCost: 10, cooldown: 9 },
+    flags: { blinkDash: 1, focus: 1, focusDur: 4, focusDmg: 0.5, focusSpeed: 0.3 },
   },
 };

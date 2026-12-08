@@ -59,6 +59,7 @@ export class UIScene extends Phaser.Scene {
     this.hud.update(game.hud);
     this.controls.specialCooldown = game.hud.specialCooldown;
     this.controls.specialAffordable = game.hud.specialAffordable;
+    this.controls.specialName = game.build?.flags.focus ? (game.combat.focusActive ? 'FOCUSED' : 'FOCUS') : 'SPECIAL';
     this.controls.draw();
     this.dev.update();
   }

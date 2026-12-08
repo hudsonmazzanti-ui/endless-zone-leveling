@@ -33,6 +33,12 @@ export class Combat {
   private auraT = 0;
   private minoCd = new Map<Enemy, number>();
   private time = 0;
+  /** Monk Focus: seconds left on the self-buff. */
+  focusT = 0;
+  private focusFxT = 0;
+  private baseMoveSpeed = 300;
+  /** Basic attack fires on its own when an enemy is within this distance. */
+  private autoRange = 180;
   flying = false;
   dead = false;
   private companion?: Phaser.GameObjects.Image;
@@ -74,7 +80,10 @@ export class Combat {
       this.mp = Math.min(b.stats.maxMana, this.mp + Math.max(0, b.stats.maxMana - oldMaxMp));
       this.specialCharges = Math.min(this.specialCharges, b.special.charges);
     }
-    this.player.moveSpeed = 300 * b.stats.moveSpeed * (b.flags.minotaur ? 0.95 : 1);
+    this.baseMoveSpeed = 300 * b.stats.moveSpeed * (b.flags.minotaur ? 0.95 : 1);
+    this.player.moveSpeed = this.baseMoveSpeed;
+    const ranged = Object.keys(b.basic.components).some((id) => (b.basic.components[id] ?? 0) > 0 && ['projectile', 'ground'].includes(COMPONENTS[id]?.kind));
+    this.autoRange = ranged ? 640 : 150 + 60 * b.stats.area;
     this.player.jumpVelocity = 820 * Math.sqrt(b.stats.jumpPower);
     this.player.setScale(b.flags.minotaur ? 1.6 : 1);
     this.player.setWeapon(this.scene, b.weapon);
@@ -100,8 +109,24 @@ export class Combat {
     return 1 + (1 - this.hp / this.build.stats.maxHp) * 0.9 * Math.min(2, lv);
   }
 
+  get focusActive(): boolean {
+    return this.focusT > 0;
+  }
+
+  /** Damage multiplier from berserker and Focus. */
+  private get power(): number {
+    return this.berserk * (this.focusActive ? 1 + (this.build.flags.focusDmg ?? 0) : 1);
+  }
+
   get attackInterval(): number {
-    return this.build.attackInterval / (this.build.stats.attackSpeed * Math.sqrt(this.berserk));
+    const f = this.build.flags;
+    const focus = this.focusActive ? (1 + (f.focusSpeed ?? 0)) * (f.focusFlurry ? 2 : 1) : 1;
+    return this.build.attackInterval / (this.build.stats.attackSpeed * Math.sqrt(this.berserk) * focus);
+  }
+
+  /** Called on every kill: Unbroken extends Focus. */
+  onKillFocus(): void {
+    if (this.focusActive && this.build.flags.focusChain) this.focusT += 0.5;
   }
 
   get specialCooldownFrac(): number {
@@ -141,9 +166,34 @@ export class Combat {
     } else this.flying = false;
     p.flying = this.flying;
 
-    // Basic attack: hold to auto-repeat.
+    // Focus (monk self-buff): speed, glow, and timer.
+    if (this.focusT > 0) {
+      this.focusT -= dt;
+      p.moveSpeed = this.baseMoveSpeed * (1 + (b.flags.focusSpeed ?? 0));
+      p.sprite.setTint(0xffe082);
+      this.focusFxT -= dt;
+      if (this.focusFxT <= 0) {
+        this.focusFxT = 0.12;
+        this.fx.burst(p.x, p.y, 0xffd54f, 2, 0.5);
+      }
+      if (this.focusT <= 0) {
+        p.moveSpeed = this.baseMoveSpeed;
+        p.sprite.clearTint();
+      }
+    }
+
+    // Basic attack fires on its own whenever an enemy is in reach (attack key still works too).
     this.attackT -= dt;
-    if (input.attackHeld && this.attackT <= 0 && !p.frozen) {
+    let auto = false;
+    if (this.attackT <= 0 && !p.frozen && !input.attackHeld) {
+      const e = this.attacks.nearestEnemy(p.x, p.y, this.autoRange);
+      if (e && Math.abs(e.y - p.y) < Math.max(140, this.autoRange * 0.6)) {
+        auto = true;
+        // Turn to face the target unless the player is steering.
+        if (input.moveX === 0 && Math.abs(e.x - p.x) > 8) p.facing = e.x > p.x ? 1 : -1;
+      }
+    }
+    if ((input.attackHeld || auto) && this.attackT <= 0 && !p.frozen) {
       this.attackT = this.attackInterval;
       this.doBasic();
     }
@@ -219,9 +269,9 @@ export class Combat {
     if (b.swingAnim) p.swing(Math.min(0.2, this.attackInterval * 0.8));
     else p.recoil();
     this.fx.sfx('swing');
-    this.attacks.fireSlot(b.basic, b, p.x, p.y, p.facing, p.feetY, 'basic', this.berserk);
+    this.attacks.fireSlot(b.basic, b, p.x, p.y, p.facing, p.feetY, 'basic', this.power);
     if (this.companion) {
-      this.attacks.fireSlot(b.basic, b, this.compX, this.compY, p.facing, this.compY + 30, 'companion', 0.4 * b.flags.companion * this.berserk);
+      this.attacks.fireSlot(b.basic, b, this.compX, this.compY, p.facing, this.compY + 30, 'companion', 0.4 * b.flags.companion * this.power);
     }
     this.attackCount++;
     for (const t of b.triggers) {
@@ -236,13 +286,17 @@ export class Combat {
     this.specialCharges--;
     if (this.specialCd <= 0) this.specialCd = b.special.cooldown;
     const p = this.player;
+    if (b.flags.focus) {
+      this.enterFocus();
+      return true;
+    }
     const cast = () => {
       if (b.swingAnim) p.swing(0.32, true);
       else p.recoil();
-      this.attacks.fireSlot(b.special, b, p.x, p.y, p.facing, p.feetY, 'special', this.berserk);
-      if (b.special.alsoBasic) this.attacks.fireSlot(b.basic, b, p.x, p.y, p.facing, p.feetY, 'special', this.berserk);
+      this.attacks.fireSlot(b.special, b, p.x, p.y, p.facing, p.feetY, 'special', this.power);
+      if (b.special.alsoBasic) this.attacks.fireSlot(b.basic, b, p.x, p.y, p.facing, p.feetY, 'special', this.power);
       if (b.flags.meteor) {
-        this.attacks.fireComponent(COMPONENTS.meteor, b.flags.meteor, b.special, b, p.x, p.y, p.facing, p.feetY, 'special', this.berserk);
+        this.attacks.fireComponent(COMPONENTS.meteor, b.flags.meteor, b.special, b, p.x, p.y, p.facing, p.feetY, 'special', this.power);
       }
     };
     cast();
@@ -250,6 +304,25 @@ export class Combat {
     this.fx.sfx('special');
     if (b.special.doubleCast > 0 && Math.random() < b.special.doubleCast) this.scene.time.delayedCall(180, cast);
     return true;
+  }
+
+  /** Monk special: a timed self-buff (damage + speed), with milestone extras. */
+  private enterFocus(): void {
+    const b = this.build;
+    const p = this.player;
+    this.focusT = b.flags.focusDur ?? 4;
+    this.focusFxT = 0;
+    if (b.flags.blinkDash) p.startDash(0.14);
+    if (b.flags.focusHeal) this.hp = Math.min(b.stats.maxHp, this.hp + b.stats.maxHp * 0.35);
+    if (b.flags.focusNova) {
+      const r = 230 * b.stats.area;
+      this.attacks.arcHit(p.x, p.y, r, 0, Math.PI * 2, { ...this.packet(2.2 * this.power, 'special'), knock: 2.5 });
+      this.attacks.flash({ kind: 'circle', x: p.x, y: p.y, r, a0: 0, a1: 0, life: 0.3, total: 0.3, color: 0xffd54f, width: 5 });
+      this.scene.cameras.main.shake(110, 0.005);
+    }
+    this.attacks.flash({ kind: 'circle', x: p.x, y: p.y, r: 60, a0: 0, a1: 0, life: 0.25, total: 0.25, color: 0xffe082, width: 4 });
+    this.fx.burst(p.x, p.y, 0xffd54f, 16, 1.1);
+    this.fx.sfx('special');
   }
 
   /** Fire a single component from a trigger. */
@@ -365,7 +438,8 @@ export class Combat {
   hurtPlayer(raw: number, fromX: number): void {
     const p = this.player;
     if (p.invulnTimer > 0 || this.dead || p.frozen) return;
-    const dmg = Math.max(PLAYER.minDamageTaken, raw - this.build.stats.defense);
+    const def = this.build.stats.defense * (this.focusActive && this.build.flags.focusGuard ? 2 : 1);
+    const dmg = Math.max(PLAYER.minDamageTaken, raw - def);
     this.hp -= dmg;
     p.invulnTimer = PLAYER.invulnAfterHit;
     const dir = Math.sign(p.x - fromX) || 1;
@@ -378,6 +452,9 @@ export class Combat {
     if (this.hp <= 0) {
       this.hp = 0;
       this.dead = true;
+      this.focusT = 0;
+      p.moveSpeed = this.baseMoveSpeed;
+      p.sprite.clearTint();
       this.events.onPlayerDeath();
     }
   }

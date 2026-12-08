@@ -243,6 +243,7 @@ export class GameScene extends Phaser.Scene {
 
   private onKill(e: Enemy): void {
     const c = this.character;
+    this.combat.onKillFocus();
     this.dev.killsTimes.push(this.clockT);
     if (this.dev.killsTimes.length > 400) this.dev.killsTimes.splice(0, 100);
     const gained = e.xp * xpFalloff(e.level, c.level);

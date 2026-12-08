@@ -29,7 +29,15 @@ function has(b: Build, slot: 'basic' | 'special' | 'any', comp: string): boolean
 }
 
 /** Every requirement string must hold for the piece to be offered. */
+/** Classes that only ever see their own upgrade list. */
+const EXCLUSIVE_CLASSES = new Set(['brawler']);
+/** Monk normal level-ups lean very heavily on stats. */
+const EXCLUSIVE_WEIGHTS = { stat: 85, modifier: 15, component: 0 };
+
 export function meetsRequirements(piece: UpgradePiece, c: Character, b: Build): boolean {
+  if (piece.retired) return false;
+  const cls = classOfKit(c.classId);
+  if (EXCLUSIVE_CLASSES.has(cls) && !piece.classes?.includes(cls)) return false;
   if (piece.classes && !piece.classes.includes(classOfKit(c.classId))) return false;
   const taken = countTaken(c, piece.id);
   if (piece.unique && taken > 0) return false;
@@ -101,11 +109,11 @@ export function generateOffer(c: Character, b: Build, forLevel: number): Offer[]
     // Out of milestones (very late game): big component/modifier pieces fill in.
     while (picked.length < OFFERS.cards && take(eligible.filter((p) => p.category === 'component'))) ;
   }
-  const weights = OFFERS.categoryWeights;
+  const weights = EXCLUSIVE_CLASSES.has(classOfKit(c.classId)) ? EXCLUSIVE_WEIGHTS : OFFERS.categoryWeights;
   let guard = 0;
   while (picked.length < OFFERS.cards && guard++ < 50) {
     const cats = (['stat', 'modifier', 'component'] as const).filter((cat) =>
-      eligible.some((p) => p.category === cat && !picked.includes(p)),
+      weights[cat] > 0 && eligible.some((p) => p.category === cat && !picked.includes(p)),
     );
     if (!cats.length) break;
     const cat = rng.weighted(cats, (k) => weights[k]);

@@ -31,7 +31,8 @@ export type Effect =
   | { op: 'special'; field: 'cooldown' | 'manaCost' | 'charges' | 'doubleCast' | 'alsoBasic'; value: V }
   | { op: 'twin' }
   | { op: 'trigger'; on: TriggerOn; component: string; value: V; n?: number }
-  | { op: 'flag'; flag: string };
+  | { op: 'flag'; flag: string }
+  | { op: 'flagAdd'; flag: string; value: V };
 
 /**
  * Prerequisites, all must hold:
@@ -61,6 +62,7 @@ export interface UpgradePiece {
   nameWords?: { prefix?: string; noun?: string };
   slot?: SlotTarget; // which slot it builds (for grouping on the build screen)
   classes?: string[]; // only offered to these classes (warrior, archer, wizard, brawler)
+  retired?: boolean; // kept so old saves still apply it, never offered again
 }
 
 export const UPGRADES: UpgradePiece[] = [

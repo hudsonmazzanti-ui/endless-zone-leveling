@@ -172,5 +172,8 @@ function applyEffect(b: Build, pct: Partial<Record<keyof StatBlock, number>>, e:
     case 'flag':
       b.flags[e.flag] = (b.flags[e.flag] ?? 0) + 1;
       break;
+    case 'flagAdd':
+      b.flags[e.flag] = (b.flags[e.flag] ?? 0) + v;
+      break;
   }
 }
