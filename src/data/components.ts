@@ -1,0 +1,34 @@
+/**
+ * Attack components (delivery pieces). Numbers here are base values before slot modifiers.
+ * Behaviour for each `kind` lives in systems/Attacks.ts.
+ */
+export type ComponentKind = 'melee' | 'sweep' | 'projectile' | 'ground' | 'pulse' | 'zone' | 'strike' | 'orbit';
+
+export interface ComponentDef {
+  id: string;
+  name: string;
+  kind: ComponentKind;
+  damage: number; // x base damage
+  radius: number; // hit radius / reach (px)
+  speed?: number; // px/s for moving pieces
+  range?: number; // px travelled
+  duration?: number; // s for zones/orbits
+  tick?: number; // s between hits for lingering pieces
+  pierce?: number; // base pierce
+  spin?: boolean;
+  noun: string; // used in generated names
+}
+
+export const COMPONENTS: Record<string, ComponentDef> = {
+  swing: { id: 'swing', name: 'Sword swing', kind: 'melee', damage: 1, radius: 78, noun: 'Blade' },
+  sweep: { id: 'sweep', name: 'Wide sweep', kind: 'sweep', damage: 1.9, radius: 135, noun: 'Sweep' },
+  thrown: { id: 'thrown', name: 'Thrown copy', kind: 'projectile', damage: 0.8, radius: 18, speed: 560, range: 520, pierce: 1, spin: true, noun: 'Glaive' },
+  bolt: { id: 'bolt', name: 'Bolt', kind: 'projectile', damage: 0.65, radius: 11, speed: 760, range: 680, pierce: 0, noun: 'Comet' },
+  shockwave: { id: 'shockwave', name: 'Shockwave', kind: 'ground', damage: 0.7, radius: 26, speed: 460, range: 480, pierce: 99, noun: 'Quake' },
+  aura: { id: 'aura', name: 'Pulse aura', kind: 'pulse', damage: 0.55, radius: 120, noun: 'Nova' },
+  hazard: { id: 'hazard', name: 'Lingering hazard', kind: 'zone', damage: 0.28, radius: 70, duration: 2.6, tick: 0.4, noun: 'Mire' },
+  skystrike: { id: 'skystrike', name: 'Sky strike', kind: 'strike', damage: 1.4, radius: 62, noun: 'Thunderfall' },
+  orbit: { id: 'orbit', name: 'Orbiting blade', kind: 'orbit', damage: 0.4, radius: 14, duration: 0, tick: 0.35, noun: 'Halo' },
+  meteor: { id: 'meteor', name: 'Meteor', kind: 'strike', damage: 3.2, radius: 150, noun: 'Meteor' },
+  shard: { id: 'shard', name: 'Shard', kind: 'projectile', damage: 0.35, radius: 7, speed: 600, range: 260, pierce: 0, noun: 'Shard' },
+};

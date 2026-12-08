@@ -12,6 +12,8 @@ export class Hud {
   private mpText: Phaser.GameObjects.Text;
   private xpText: Phaser.GameObjects.Text;
   readonly zoneHit: Phaser.GameObjects.Zone;
+  private bossText: Phaser.GameObjects.Text;
+  private banner: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -23,6 +25,11 @@ export class Hud {
     this.mpText = scene.add.text(0, 0, '', { ...style, fontSize: '14px', strokeThickness: 3 }).setDepth(902).setOrigin(0.5);
     this.xpText = scene.add.text(0, 0, '', { ...style, fontSize: '12px', strokeThickness: 3 }).setDepth(902).setOrigin(0.5, 1);
     this.zoneHit = scene.add.zone(0, 0, 180, 50).setOrigin(0).setInteractive().setDepth(903);
+    this.bossText = scene.add.text(0, 0, '', { ...style, fontSize: '18px', fontStyle: 'bold' }).setOrigin(0.5).setDepth(902);
+    this.banner = scene.add
+      .text(0, 0, '', { ...style, fontSize: '34px', fontStyle: 'bold', color: '#ffd54f', strokeThickness: 6 })
+      .setOrigin(0.5)
+      .setDepth(902);
   }
 
   update(s: HudState): void {
@@ -44,5 +51,18 @@ export class Hud {
     g.fillStyle(0x000000, 0.5).fillRect(0, height - 8, width, 8);
     g.fillStyle(0xffd54f, 1).fillRect(0, height - 8, (width * s.xp) / Math.max(1, s.xpNext), 8);
     this.xpText.setPosition(width / 2, height - 9).setText(`XP ${Math.floor(s.xp)} / ${s.xpNext}`);
+
+    // Boss HP bar across the top.
+    if (s.boss) {
+      const w = Math.min(640, width * 0.5);
+      const x = width / 2 - w / 2;
+      g.fillStyle(0x000000, 0.65).fillRoundedRect(x - 3, 18, w + 6, 24, 8);
+      g.fillStyle(0xb71c1c, 1).fillRoundedRect(x, 21, (w * Math.max(0, s.boss.hp)) / s.boss.maxHp, 18, 6);
+      this.bossText.setVisible(true).setPosition(width / 2, 54).setText(s.boss.name);
+    } else this.bossText.setVisible(false);
+
+    if (s.bannerT > 0) {
+      this.banner.setVisible(true).setPosition(width / 2, height * 0.3).setText(s.banner).setAlpha(Math.min(1, s.bannerT * 2));
+    } else this.banner.setVisible(false);
   }
 }

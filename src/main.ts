@@ -5,6 +5,10 @@ import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 import { PauseScene } from './scenes/PauseScene';
+import { LevelUpScene } from './scenes/LevelUpScene';
+import { BuildScene } from './scenes/BuildScene';
+import { SlotsScene } from './scenes/SlotsScene';
+import { CreateScene } from './scenes/CreateScene';
 
 registerSW({ immediate: true });
 
@@ -26,7 +30,7 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1800 }, debug: false } },
   fps: { target: 60 },
   render: { antialias: true, powerPreference: 'high-performance' },
-  scene: [BootScene, TitleScene, GameScene, UIScene, PauseScene],
+  scene: [BootScene, TitleScene, SlotsScene, CreateScene, GameScene, UIScene, PauseScene, LevelUpScene, BuildScene],
 });
 
 // Expose for debugging in the console.

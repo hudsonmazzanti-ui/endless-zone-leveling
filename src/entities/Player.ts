@@ -35,6 +35,12 @@ export class Player {
   /** Set when hit; external code reads it for i-frames flashing. */
   invulnTimer = 0;
   frozen = false;
+  /** Flight milestone active: gravity off, joystick moves freely. */
+  flying = false;
+  /** Knockback time: horizontal input ignored while > 0. */
+  knockT = 0;
+  horns = false;
+  private hornG: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene, x: number, y: number, look: PlayerLook) {
     const r = PHYSICS.playerSize / 2;
@@ -48,6 +54,7 @@ export class Player {
     body.setMaxVelocityY(PHYSICS.maxFallSpeed);
     body.setCollideWorldBounds(false);
     this.sword = scene.add.image(x, y, swordTexture(scene)).setOrigin(0.1, 0.5).setDepth(51);
+    this.hornG = scene.add.graphics().setDepth(52);
   }
 
   get body(): Phaser.Physics.Arcade.Body {
@@ -93,6 +100,7 @@ export class Player {
     const onFloor = body.blocked.down || body.touching.down;
     this.dropTimer = Math.max(0, this.dropTimer - dt);
     this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    this.knockT = Math.max(0, this.knockT - dt);
 
     // Facing follows the stick.
     if (input.moveX > 0.2) this.facing = 1;
@@ -118,9 +126,15 @@ export class Player {
       this.updateSword(dt);
       return;
     }
+    if (this.flying) {
+      body.setAllowGravity(false);
+      body.setVelocity(input.moveX * this.moveSpeed * 1.1, input.moveY * this.moveSpeed * 1.1);
+      this.updateSword(dt);
+      return;
+    }
     body.setAllowGravity(true);
 
-    body.setVelocityX(input.moveX * this.moveSpeed);
+    if (this.knockT <= 0) body.setVelocityX(input.moveX * this.moveSpeed);
 
     this.coyote = onFloor ? PHYSICS.coyoteTime : Math.max(0, this.coyote - dt);
     this.jumpBuffer = input.jumpPressed ? PHYSICS.jumpBuffer : Math.max(0, this.jumpBuffer - dt);
@@ -156,6 +170,17 @@ export class Player {
 
   private updateSword(dt: number): void {
     const s = this.sprite;
+    this.hornG.clear();
+    if (this.horns) {
+      const r = (PHYSICS.playerSize / 2) * this.scale;
+      this.hornG.fillStyle(0xf5f0e1, 1).lineStyle(2, 0x000000, 0.8);
+      for (const side of [-1, 1]) {
+        const bx = s.x + side * r * 0.45;
+        const by = s.y - r * 0.7;
+        const pts = [{ x: bx - side * 6, y: by + 4 }, { x: bx + side * 8, y: by + 2 }, { x: bx + side * r * 0.55, y: by - r * 0.55 }];
+        this.hornG.fillPoints(pts, true).strokePoints(pts, true);
+      }
+    }
     const r = (PHYSICS.playerSize / 2) * this.scale;
     if (this.swingT > 0) {
       this.swingT -= dt;
@@ -189,5 +214,6 @@ export class Player {
   destroy(): void {
     this.sprite.destroy();
     this.sword.destroy();
+    this.hornG.destroy();
   }
 }

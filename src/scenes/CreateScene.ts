@@ -1,0 +1,117 @@
+import Phaser from 'phaser';
+import { FONT, makeButton, toast } from '../ui/widgets';
+import { PLAYER_COLORS } from '../data/palette';
+import { SHAPES, shapeTexture, swordTexture, type ShapeId } from '../systems/Shapes';
+import { newCharacter } from '../core/character';
+import { saveSlot } from '../core/save';
+import { startSession } from '../core/session';
+import { enterFullscreenLandscape } from '../core/platform';
+
+const NAMES = ['Ash', 'Bram', 'Cyra', 'Dax', 'Echo', 'Fen', 'Gale', 'Hex', 'Ivo', 'Juno', 'Kai', 'Lux', 'Mira', 'Nox', 'Orin', 'Pax', 'Quill', 'Rune', 'Sol', 'Tav'];
+
+/** Character creation: name, color (12) and shape (6). */
+export class CreateScene extends Phaser.Scene {
+  private slot = 0;
+  private shape: ShapeId = 'hexagon';
+  private color = PLAYER_COLORS[5];
+  private input_?: HTMLInputElement;
+  private preview!: Phaser.GameObjects.Image;
+
+  constructor() {
+    super('Create');
+  }
+
+  create(data: { slot: number }): void {
+    this.slot = data.slot ?? 0;
+    this.shape = 'hexagon';
+    this.color = PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)];
+    const { width, height } = this.scale;
+    this.add.text(width / 2, 36, 'NEW WARRIOR', { fontFamily: FONT, fontSize: '40px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5);
+
+    // Preview
+    const pg = this.add.graphics();
+    pg.fillStyle(0x1b1b36, 1).fillRoundedRect(40, 80, 260, 260, 20);
+    this.preview = this.add.image(170, 210, shapeTexture(this, this.shape, this.color, 60, 0x0b0b1a, 5));
+    this.add.image(170 + 48, 222, swordTexture(this, 90)).setOrigin(0.1, 0.5).setRotation(-0.9);
+
+    // Name input (a real HTML input over the canvas so phone keyboards work).
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.maxLength = 14;
+    inp.value = NAMES[Math.floor(Math.random() * NAMES.length)];
+    inp.setAttribute('aria-label', 'Character name');
+    Object.assign(inp.style, {
+      position: 'fixed', zIndex: '5', fontSize: '20px', padding: '6px 10px', borderRadius: '10px', border: '2px solid #3949ab',
+      background: '#0e0e1f', color: '#fff', outline: 'none', fontFamily: FONT,
+    });
+    document.body.appendChild(inp);
+    this.input_ = inp;
+    const place = () => {
+      const canvas = this.game.canvas.getBoundingClientRect();
+      const sx = canvas.width / this.scale.width;
+      const sy = canvas.height / this.scale.height;
+      inp.style.left = `${canvas.left + 40 * sx}px`;
+      inp.style.top = `${canvas.top + 356 * sy}px`;
+      inp.style.width = `${230 * sx}px`;
+      inp.style.fontSize = `${Math.max(14, 22 * sy)}px`;
+    };
+    place();
+    this.scale.on('resize', place);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', place);
+      inp.remove();
+    });
+
+    // Colors: 2 rows of 6
+    const ox = 360;
+    this.add.text(ox, 84, 'Color', { fontFamily: FONT, fontSize: '22px', color: '#ccc' });
+    const sel = this.add.graphics();
+    const swatches: Array<{ x: number; y: number; c: number }> = [];
+    PLAYER_COLORS.forEach((c, i) => {
+      const x = ox + 30 + (i % 6) * 68;
+      const y = 150 + Math.floor(i / 6) * 68;
+      swatches.push({ x, y, c });
+      this.add.circle(x, y, 26, c).setStrokeStyle(3, 0x000000).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        this.color = c;
+        refresh();
+      });
+    });
+    this.add.text(ox, 240, 'Shape', { fontFamily: FONT, fontSize: '22px', color: '#ccc' });
+    const shapeImgs: Phaser.GameObjects.Image[] = [];
+    SHAPES.forEach((s, i) => {
+      const x = ox + 30 + i * 68;
+      const y = 306;
+      const img = this.add.image(x, y, shapeTexture(this, s, 0xdddddd, 24, 0x000000, 3)).setInteractive({ useHandCursor: true });
+      img.on('pointerup', () => {
+        this.shape = s;
+        refresh();
+      });
+      shapeImgs.push(img);
+    });
+    const refresh = () => {
+      sel.clear();
+      const sw = swatches.find((s) => s.c === this.color)!;
+      sel.lineStyle(4, 0xffffff, 1).strokeCircle(sw.x, sw.y, 32);
+      const si = SHAPES.indexOf(this.shape);
+      sel.strokeRoundedRect(ox + 30 + si * 68 - 31, 306 - 31, 62, 62, 10);
+      this.preview.setTexture(shapeTexture(this, this.shape, this.color, 60, 0x0b0b1a, 5));
+    };
+    refresh();
+
+    makeButton(this, width / 2 + 150, height - 56, 300, 64, 'Start', () => this.finish(), { color: 0x2e7d32 });
+    makeButton(this, width / 2 - 150, height - 56, 220, 64, 'Back', () => this.scene.start('Slots'), { color: 0x555577 });
+  }
+
+  private finish(): void {
+    const name = (this.input_?.value ?? '').trim().slice(0, 14);
+    if (!name) {
+      toast(this, 'Give your warrior a name', '#ff8a80');
+      return;
+    }
+    const c = newCharacter(name, this.shape, this.color);
+    saveSlot(this.slot, c);
+    startSession(this.slot, c);
+    enterFullscreenLandscape();
+    this.scene.start('Game');
+  }
+}

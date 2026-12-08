@@ -34,3 +34,38 @@ export function makeButton(
   c.setData('label', t);
   return c;
 }
+
+/** Copy text to the clipboard, with a fallback for older browsers. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
+  }
+}
+
+/** A short message that fades out. */
+export function toast(scene: Phaser.Scene, msg: string, color = '#ffffff'): void {
+  const { width, height } = scene.scale;
+  const t = scene.add
+    .text(width / 2, height - 60, msg, { fontFamily: FONT, fontSize: '22px', color, backgroundColor: '#000000cc', padding: { x: 14, y: 8 } })
+    .setOrigin(0.5)
+    .setDepth(5000);
+  scene.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 500, onComplete: () => t.destroy() });
+}
+
+export const hex = (n: number): string => '#' + n.toString(16).padStart(6, '0');
