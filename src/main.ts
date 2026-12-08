@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { registerSW } from 'virtual:pwa-register';
+import { initRotateOverlay } from './core/rotate';
 import { BootScene } from './scenes/BootScene';
 import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
@@ -11,6 +12,7 @@ import { SlotsScene } from './scenes/SlotsScene';
 import { CreateScene } from './scenes/CreateScene';
 
 registerSW({ immediate: true });
+initRotateOverlay();
 
 export const GAME_HEIGHT = 720;
 export const GAME_WIDTH = 1280;

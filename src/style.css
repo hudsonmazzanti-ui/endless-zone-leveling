@@ -19,7 +19,10 @@ html, body {
   animation: rot 2s ease-in-out infinite;
 }
 @keyframes rot { 0%, 30% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
-/* Portrait on a touch device: show the rotate screen. Desktop windows are never blocked. */
-@media (orientation: portrait) and (pointer: coarse) {
-  #rotate { display: flex; }
+#rotate .hint { font-size: 15px; color: #9aa0ff; max-width: 80%; margin: 0; }
+#rotate button {
+  font: inherit; font-size: 18px; color: #fff; background: #3949ab; border: 2px solid #fff6; border-radius: 12px;
+  padding: 10px 22px;
 }
+/* Shown by JS (src/core/rotate.ts) only on touch devices whose viewport is taller than wide. */
+body.portrait #rotate { display: flex; }
