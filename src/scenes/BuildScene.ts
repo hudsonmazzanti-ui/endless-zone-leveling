@@ -7,7 +7,8 @@ import { computeBuild, type Build } from '../core/build';
 import { slotName } from '../core/naming';
 import { buildSummary, groupedUpgrades, statLines } from '../core/summary';
 import { Attacks } from '../systems/Attacks';
-import { shapeTexture, weaponTexture } from '../systems/Shapes';
+import { weaponTexture } from '../systems/Shapes';
+import { addHero } from '../systems/Cosmetics';
 import type { Enemy } from '../entities/Enemy';
 
 /** Shows the character's build, a live attack preview, every pick in order, and a share button. */
@@ -45,7 +46,7 @@ export class BuildScene extends Phaser.Scene {
     g.fillStyle(0x2a2a50, 1).fillRect(20, 210, lw, 4);
     this.px = 20 + lw * 0.3;
     this.py = 210 - 24;
-    this.add.image(this.px, this.py, shapeTexture(this, c.shape, c.color, 22, 0x0b0b1a, 3)).setDepth(10);
+    for (const o of addHero(this, c, this.px, this.py, 22)) o.setDepth(10);
     this.sword = this.add.image(this.px + 18, this.py + 4, weaponTexture(this, this.b.weapon)).setOrigin(0.1, 0.5).setRotation(-0.9).setDepth(11);
     this.attacks = new Attacks(this, { enemies: () => this.dummies, hitEnemy: () => undefined, levelWidth: () => 20 + lw });
     // Mask the preview's effects to its box.

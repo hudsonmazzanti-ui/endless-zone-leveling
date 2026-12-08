@@ -3,10 +3,10 @@
  * and the starting components of the basic attack and special.
  */
 import type { StatBlock } from '../core/stats';
-import type { SlotMods } from '../core/build';
+import type { ElementId, SlotMods } from '../core/build';
 
-export type WeaponId = 'sword' | 'spear' | 'axe' | 'daggers' | 'hammer' | 'bow' | 'staff' | 'fists';
-export type ClassId = 'warrior' | 'archer' | 'wizard' | 'brawler' | 'druid';
+export type WeaponId = 'sword' | 'spear' | 'axe' | 'daggers' | 'hammer' | 'bow' | 'staff' | 'fists' | 'mace' | 'tome';
+export type ClassId = 'warrior' | 'archer' | 'wizard' | 'brawler' | 'druid' | 'rogue' | 'cleric' | 'warlock';
 
 /** Classes group starting kits (weapons). Class-only upgrades list the class in `classes`. */
 export const CLASSES: Record<ClassId, { name: string; blurb: string; kits: string[] }> = {
@@ -14,9 +14,12 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; kits: strin
   archer: { name: 'Archer', blurb: 'Fast ranged shots and arrow volleys.', kits: ['bow'] },
   wizard: { name: 'Wizard', blurb: 'Seeking magic bolts and an arcane nova. Fragile, lots of mana.', kits: ['staff'] },
   druid: { name: 'Druid', blurb: 'Nature magic that slowly grows into a giant beast as you level.', kits: ['druid'] },
+  rogue: { name: 'Rogue', blurb: 'Fast blades, huge crits. Sneak Attack: first hit on an unhurt enemy always crits for big damage. Special: shadow step + knife fan.', kits: ['rogue'] },
+  cleric: { name: 'Cleric', blurb: 'Holy mace and heavy armor. Special: Spirit Guardians, a holy blast that heals you.', kits: ['cleric'] },
+  warlock: { name: 'Warlock', blurb: 'Eldritch blasts and a dark pact. Special Hex curses enemies so they take extra damage.', kits: ['warlock'] },
   brawler: { name: 'Monk', blurb: 'Fast, aggressive and hard to hurt, but fragile. Special: Focus, a self-buff.', kits: ['fists'] },
 };
-export const CLASS_ORDER: ClassId[] = ['warrior', 'archer', 'wizard', 'brawler', 'druid'];
+export const CLASS_ORDER: ClassId[] = ['warrior', 'archer', 'wizard', 'brawler', 'druid', 'rogue', 'cleric', 'warlock'];
 
 export interface KitAttack {
   components: string[]; // component ids from data/components.ts
@@ -24,6 +27,7 @@ export interface KitAttack {
   cooldown: number; // seconds (special only; basic uses attack interval)
   mods?: Partial<SlotMods>; // starting modifiers (e.g. a fan of 5 knives)
   twin?: boolean; // fires both directions from the start
+  elements?: Partial<Record<ElementId, number>>; // starting elements
 }
 
 export interface ClassKit {
@@ -49,7 +53,7 @@ const BASE: StatBlock = {
 };
 const GROWTH: Partial<StatBlock> = { maxHp: 13, damage: 2.8, maxMana: 3, hpRegen: 0.2, manaRegen: 0.08, defense: 0.25 };
 
-export const KIT_ORDER = ['warrior', 'spear', 'axe', 'daggers', 'hammer', 'bow', 'staff', 'fists', 'druid'];
+export const KIT_ORDER = ['warrior', 'spear', 'axe', 'daggers', 'hammer', 'bow', 'staff', 'fists', 'druid', 'rogue', 'cleric', 'warlock'];
 export const classOfKit = (kitId: string): ClassId => KITS[kitId]?.classId ?? 'warrior';
 
 /** Warriors unlock another weapon every few levels (their special swaps between them). */
@@ -221,5 +225,53 @@ export const KITS: Record<string, ClassKit> = {
     basic: { components: ['thorn'], manaCost: 0, cooldown: 0, mods: { count: 1 } },
     special: { components: ['shockwave', 'hazard'], manaCost: 14, cooldown: 2.6, twin: true, mods: { damage: 1.4 } },
     flags: { druid: 1 },
+  },
+  rogue: {
+    id: 'rogue',
+    classId: 'rogue',
+    name: 'Twin Daggers',
+    weapon: 'daggers',
+    blurb: 'Blinding-fast stabs with big crits. Shadow Step dashes forward and fans out poisoned knives',
+    attackInterval: 0.15,
+    swingAnim: true,
+    weaponNoun: 'Fangs',
+    specialNoun: 'Shadowstep',
+    baseStats: { ...BASE, maxHp: 85, damage: 15, moveSpeed: 1.35, jumpPower: 1.15, critChance: 0.25, critDamage: 1.0 },
+    growthPerLevel: { ...GROWTH, maxHp: 10, damage: 3.2 },
+    basic: { components: ['stab'], manaCost: 0, cooldown: 0, mods: { size: 1.25, damage: 1.15 } },
+    special: { components: ['knife'], manaCost: 10, cooldown: 2.2, mods: { count: 5, damage: 1.5 }, elements: { poison: 1 } },
+    flags: { blinkDash: 1, sneak: 1.5, evasion: 0.12 },
+  },
+  cleric: {
+    id: 'cleric',
+    classId: 'cleric',
+    name: 'Holy Mace',
+    weapon: 'mace',
+    blurb: 'Heavy holy mace blows. Spirit Guardians blasts everything around you and heals 15% HP',
+    attackInterval: 0.36,
+    swingAnim: true,
+    weaponNoun: 'Mace',
+    specialNoun: 'Guardians',
+    baseStats: { ...BASE, maxHp: 145, hpRegen: 4, defense: 5, damage: 14, maxMana: 90, manaRegen: 5 },
+    growthPerLevel: { ...GROWTH, maxHp: 16, damage: 3.0, defense: 0.5, hpRegen: 0.3 },
+    basic: { components: ['maceblow'], manaCost: 0, cooldown: 0, elements: { holy: 1 } },
+    special: { components: ['arcanenova'], manaCost: 16, cooldown: 3, mods: { size: 1.45, damage: 1.2 }, elements: { holy: 2 } },
+    flags: { healCast: 0.15 },
+  },
+  warlock: {
+    id: 'warlock',
+    classId: 'warlock',
+    name: 'Pact Tome',
+    weapon: 'tome',
+    blurb: 'Long-range eldritch blasts. Hex fires seeking curses: hexed enemies take +30% damage',
+    attackInterval: 0.38,
+    swingAnim: false,
+    weaponNoun: 'Pact',
+    specialNoun: 'Hex',
+    baseStats: { ...BASE, maxHp: 95, damage: 17, maxMana: 80, manaRegen: 5, lifesteal: 0.05, critChance: 0.08 },
+    growthPerLevel: { ...GROWTH, maxHp: 11, damage: 3.3, maxMana: 4 },
+    basic: { components: ['eldritch'], manaCost: 0, cooldown: 0, mods: { range: 1.1 } },
+    special: { components: ['eldritch', 'hazard'], manaCost: 14, cooldown: 2.4, mods: { count: 3, homing: 0.8, damage: 1.3 }, elements: { void: 1 } },
+    flags: { hex: 0.3 },
   },
 };

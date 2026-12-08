@@ -67,7 +67,7 @@ function slotFromKit(k: KitAttack): SlotSpec {
   const comps: Record<string, number> = {};
   for (const c of k.components) comps[c] = (comps[c] ?? 0) + 1;
   return {
-    components: comps, mods: { ...emptyMods(), ...(k.mods ?? {}) }, elements: emptyElements(), manaCost: k.manaCost,
+    components: comps, mods: { ...emptyMods(), ...(k.mods ?? {}) }, elements: { ...emptyElements(), ...(k.elements ?? {}) }, manaCost: k.manaCost,
     cooldown: k.cooldown, charges: 1, doubleCast: 0, alsoBasic: false, twin: !!k.twin,
   };
 }

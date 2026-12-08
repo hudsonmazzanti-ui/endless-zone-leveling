@@ -396,6 +396,11 @@ export class Combat {
     };
     cast();
     if (b.flags.blinkDash) p.startDash(0.14);
+    // Cleric: specials heal.
+    if (b.flags.healCast) {
+      this.hp = Math.min(b.stats.maxHp, this.hp + b.stats.maxHp * Math.min(0.6, b.flags.healCast));
+      this.fx.burst(p.x, p.y, 0x9cff9c, 14, 1);
+    }
     this.fx.sfx('special');
     if (b.special.doubleCast > 0 && Math.random() < b.special.doubleCast) this.scene.time.delayedCall(180, cast);
     return true;
@@ -449,8 +454,23 @@ export class Combat {
   hitEnemy(e: Enemy, p: HitPacket): void {
     if (!e.active) return;
     const s = this.build.stats;
-    const crit = Math.random() < s.critChance;
-    const dmg = p.damage * (crit ? 1 + s.critDamage : 1) * (0.92 + Math.random() * 0.16);
+    const f = this.build.flags;
+    let mult = 1;
+    let crit = Math.random() < s.critChance;
+    // Rogue sneak attack: the first blow on an unhurt enemy always crits and hits much harder.
+    if (f.sneak && e.hp >= e.maxHp * 0.999) {
+      crit = true;
+      mult *= 1 + f.sneak;
+    }
+    // Execute: bonus damage to badly wounded enemies.
+    if (f.execute && e.hp < e.maxHp * 0.3) mult *= 1 + f.execute;
+    // Hexed enemies take extra damage from everything.
+    if (e.st.hexT > 0) mult *= 1 + e.st.hexPct;
+    if (f.hex && (p.source === 'special' || (f.hexBasic && p.source === 'basic'))) {
+      e.st.hexT = 4 + (f.hexDur ?? 0);
+      e.st.hexPct = Math.max(e.st.hexPct, f.hex);
+    }
+    const dmg = p.damage * mult * (crit ? 1 + s.critDamage : 1) * (0.92 + Math.random() * 0.16);
     const el = Attacks.mainElement(p.elements);
     e.flashT = ENEMY.hitFlash;
     if (p.knock > 0 && e.def.behavior !== 'boss') e.kb = Math.sign(e.x - p.fromX || 1) * ENEMY.enemyKnockback * 4 * p.knock;
@@ -533,6 +553,13 @@ export class Combat {
   hurtPlayer(raw: number, fromX: number): void {
     const p = this.player;
     if (p.invulnTimer > 0 || this.dead || p.frozen) return;
+    // Evasion: dodge the hit outright (capped at 60%).
+    if (this.build.flags.evasion && Math.random() < Math.min(0.6, this.build.flags.evasion)) {
+      p.invulnTimer = 0.35;
+      this.fx.burst(p.x, p.y, 0xb0bec5, 8, 0.8);
+      this.fx.damage(p, p.x, p.y - 40, 0, false, '#b0bec5');
+      return;
+    }
     const def = this.build.stats.defense * (this.focusActive && this.build.flags.focusGuard ? 2 : 1);
     const dmg = Math.max(PLAYER.minDamageTaken, raw - def);
     this.hp -= dmg;

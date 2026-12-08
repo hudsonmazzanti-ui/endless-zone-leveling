@@ -160,7 +160,7 @@ export class Attacks {
     const dmg = st.damage * def.damage * slot.mods.damage * stackDmg * power;
     const main = Attacks.mainElement(slot.elements);
     const arcane = def.id === 'magicbolt' || def.id === 'arcanenova';
-    const color = main === 'none' && arcane ? 0xb388ff : ELEMENT_COLORS[main];
+    const color = main === 'none' && arcane ? 0xb388ff : def.id === 'eldritch' && main === 'none' ? 0xd500f9 : ELEMENT_COLORS[main];
     const packet = (mul = 1, canSplit = true): HitPacket => ({
       damage: dmg * mul, elements: slot.elements, knock: 1, fromX: x, canChain: true, canSplit, explode: slot.mods.explode, source,
     });

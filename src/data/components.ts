@@ -33,6 +33,8 @@ export const COMPONENTS: Record<string, ComponentDef> = {
   punch: { id: 'punch', name: 'Punch', kind: 'melee', damage: 0.72, radius: 60, arc: 0.6, noun: 'Fists' },
   palm: { id: 'palm', name: 'Palm strike', kind: 'melee', damage: 1.1, radius: 115, arc: 1.15, noun: 'Palm' },
   thorn: { id: 'thorn', name: 'Thorn', kind: 'projectile', damage: 1.0, radius: 11, speed: 720, range: 620, pierce: 1, noun: 'Thorn' },
+  maceblow: { id: 'maceblow', name: 'Mace blow', kind: 'melee', damage: 1.7, radius: 120, arc: 1.15, noun: 'Mace' },
+  eldritch: { id: 'eldritch', name: 'Eldritch blast', kind: 'projectile', damage: 1.2, radius: 13, speed: 900, range: 720, pierce: 0, noun: 'Blast' },
   claw: { id: 'claw', name: 'Claws', kind: 'melee', damage: 0.8, radius: 105, arc: 1.2, noun: 'Claw' },
   uppercut: { id: 'uppercut', name: 'Uppercut', kind: 'melee', damage: 2.8, radius: 110, arc: 1.1, noun: 'Uppercut' },
   magicbolt: { id: 'magicbolt', name: 'Magic bolt', kind: 'projectile', damage: 0.95, radius: 12, speed: 640, range: 640, pierce: 0, noun: 'Bolt' },

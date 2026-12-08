@@ -9,7 +9,7 @@ export const SUBCLASS_LEVEL = 50;
 
 type R = Record<string, RollRange>;
 
-const pick = (id: string, cls: string, name: string, desc: string, effects: Effect[], rolls: R = {}): UpgradePiece => ({
+export const pick = (id: string, cls: string, name: string, desc: string, effects: Effect[], rolls: R = {}): UpgradePiece => ({
   id: `sub_${id}`,
   name,
   category: 'milestone',
@@ -24,7 +24,7 @@ const pick = (id: string, cls: string, name: string, desc: string, effects: Effe
 });
 
 /** A subclass-only upgrade: normal levels (stat/modifier/component) or every 5th level (milestone). */
-const up = (sub: string, cls: string, id: string, name: string, category: UpgradePiece['category'], desc: string, effects: Effect[], rolls: R = {}, extra: Partial<UpgradePiece> = {}): UpgradePiece => ({
+export const up = (sub: string, cls: string, id: string, name: string, category: UpgradePiece['category'], desc: string, effects: Effect[], rolls: R = {}, extra: Partial<UpgradePiece> = {}): UpgradePiece => ({
   id: `s_${sub}_${id}`,
   name,
   category,

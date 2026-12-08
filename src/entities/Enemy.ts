@@ -17,10 +17,12 @@ export interface Statuses {
   pullT: number;
   pullX: number;
   pullY: number;
+  hexT: number; // warlock curse: takes extra damage
+  hexPct: number;
 }
 
 const freshStatuses = (): Statuses => ({
-  burnDps: 0, burnT: 0, slowPct: 0, slowT: 0, poisonStacks: 0, poisonDps: 0, poisonT: 0, pullT: 0, pullX: 0, pullY: 0,
+  burnDps: 0, burnT: 0, slowPct: 0, slowT: 0, poisonStacks: 0, poisonDps: 0, poisonT: 0, pullT: 0, pullX: 0, pullY: 0, hexT: 0, hexPct: 0,
 });
 
 /**
@@ -114,6 +116,7 @@ export class Enemy {
     this.img.setPosition(this.x, this.y);
     this.label.setPosition(this.x, this.y - this.radius - (this.showBar ? 12 : 4));
     if (this.flashT > 0) this.img.setTintFill(0xffffff);
+    else if (this.st.hexT > 0) this.img.setTint(0xe1bee7);
     else if (this.st.slowT > 0) this.img.setTint(0xc9f1ff);
     else if (this.st.poisonT > 0) this.img.setTint(0xd6ffc8);
     else if (this.st.burnT > 0) this.img.setTint(0xffd2b8);

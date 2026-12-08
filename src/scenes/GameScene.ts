@@ -79,7 +79,7 @@ export class GameScene extends Phaser.Scene {
     this.character = session.character!;
     this.keyboard = new KeyboardControls(this);
     this.fx = new Effects(this);
-    this.player = new Player(this, 120, WORLD.groundY - 40, { shape: this.character.shape, color: this.character.color });
+    this.player = new Player(this, 120, WORLD.groundY - 40, { shape: this.character.shape, color: this.character.color, eyes: this.character.eyes, hat: this.character.hat, trim: this.character.trim, accent: this.character.accent });
     this.enemies = new Enemies(this);
     this.enemies.bossHooks = makeBossBrain(this.enemies);
     this.combat = new Combat(this, this.player, this.enemies, this.fx, {
@@ -106,6 +106,10 @@ export class GameScene extends Phaser.Scene {
       document.removeEventListener('visibilitychange', this.onHide);
       window.removeEventListener('pagehide', autosave);
       autosave();
+      // The physics world and its objects die with the scene: drop stale references so a
+      // restarted Game scene doesn't try to destroy them again on the next zone change.
+      this.collider = undefined;
+      this.levelView = undefined as unknown as typeof this.levelView;
     });
     if (this.character.pendingLevelUps > 0) this.time.delayedCall(300, () => this.openLevelUp());
     this.bot.on = new URLSearchParams(location.search).has('bot');

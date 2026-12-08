@@ -130,7 +130,7 @@ export class Effects {
         n.active = true;
         n.life = 0.75;
         n.vy = -90;
-        const txt = p.amount >= 10000 ? `${(p.amount / 1000).toFixed(1)}k` : `${Math.round(p.amount)}`;
+        const txt = p.amount <= 0 ? "DODGE" : p.amount >= 10000 ? `${(p.amount / 1000).toFixed(1)}k` : `${Math.round(p.amount)}`;
         n.t
           .setText(p.crit ? `${txt}!` : txt)
           .setColor(p.color)

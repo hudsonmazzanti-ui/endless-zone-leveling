@@ -17,6 +17,7 @@ import { MOVEMENT_PIECES } from './upgrades/movement';
 import { CLASS_PIECES } from './upgrades/classes';
 import { SUBCLASS_PIECES } from './upgrades/subclasses';
 import { EXTRA_PIECES } from './upgrades/extras';
+import { DND_PIECES } from './upgrades/dnd';
 
 export type Category = 'stat' | 'modifier' | 'component' | 'milestone';
 export type SlotTarget = 'basic' | 'special' | 'both';
@@ -72,6 +73,7 @@ export const UPGRADES: UpgradePiece[] = [
   ...STAT_PIECES,
   ...MOVEMENT_PIECES,
   ...CLASS_PIECES,
+  ...DND_PIECES,
   ...COMPONENT_PIECES,
   ...ELEMENT_PIECES,
   ...MODIFIER_PIECES,

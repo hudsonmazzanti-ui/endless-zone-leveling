@@ -2,10 +2,15 @@ import Phaser from 'phaser';
 import { PHYSICS } from '../data/physics';
 import { input } from '../input/InputState';
 import { shapeTexture, swordTexture, weaponTexture, type ShapeId } from '../systems/Shapes';
+import { drawCosmetics } from '../systems/Cosmetics';
 
 export interface PlayerLook {
   shape: ShapeId;
   color: number;
+  eyes?: string;
+  hat?: string;
+  trim?: number;
+  accent?: number;
 }
 
 /**
@@ -41,10 +46,13 @@ export class Player {
   knockT = 0;
   horns = false;
   private hornG: Phaser.GameObjects.Graphics;
+  private look: PlayerLook;
+  private blinkT = 2.5;
 
   constructor(scene: Phaser.Scene, x: number, y: number, look: PlayerLook) {
     const r = PHYSICS.playerSize / 2;
-    const key = shapeTexture(scene, look.shape, look.color, r, 0x0b0b1a, 3);
+    this.look = look;
+    const key = shapeTexture(scene, look.shape, look.color, r, look.trim ?? 0x0b0b1a, 3);
     this.sprite = scene.physics.add.sprite(x, y, key);
     this.sprite.setDepth(50);
     const body = this.sprite.body as Phaser.Physics.Arcade.Body;
@@ -73,7 +81,8 @@ export class Player {
   }
 
   setLook(scene: Phaser.Scene, look: PlayerLook): void {
-    this.sprite.setTexture(shapeTexture(scene, look.shape, look.color, PHYSICS.playerSize / 2, 0x0b0b1a, 3));
+    this.look = look;
+    this.sprite.setTexture(shapeTexture(scene, look.shape, look.color, PHYSICS.playerSize / 2, look.trim ?? 0x0b0b1a, 3));
   }
 
   weapon = 'sword';
@@ -83,7 +92,7 @@ export class Player {
     if (weapon === this.weapon) return;
     this.weapon = weapon;
     this.sword.setTexture(weaponTexture(scene, weapon));
-    this.sword.setOrigin(weapon === 'bow' || weapon === 'staff' || weapon === 'fists' ? 0.5 : weapon === 'spear' ? 0.3 : 0.1, 0.5);
+    this.sword.setOrigin(weapon === 'bow' || weapon === 'staff' || weapon === 'fists' || weapon === 'tome' ? 0.5 : weapon === 'spear' ? 0.3 : 0.1, 0.5);
   }
 
   /** Movement upgrades, set from the build. */
@@ -254,6 +263,13 @@ export class Player {
   private updateSword(dt: number): void {
     const s = this.sprite;
     this.hornG.clear();
+    this.blinkT -= dt;
+    if (this.blinkT < -0.12) this.blinkT = 2 + Math.random() * 3;
+    {
+      const r0 = (PHYSICS.playerSize / 2) * this.scale;
+      drawCosmetics(this.hornG, { ...this.look, hat: this.horns && this.look.hat === 'horns' ? 'none' : this.look.hat }, s.x, s.y, r0, this.facing, this.blinkT < 0);
+      this.hornG.setAlpha(s.alpha);
+    }
     if (this.horns) {
       const r = (PHYSICS.playerSize / 2) * this.scale;
       this.hornG.fillStyle(0xf5f0e1, 1).lineStyle(2, 0x000000, 0.8);
@@ -285,7 +301,7 @@ export class Player {
       return;
     }
     // Idle: held at the side, pointing up-forward. The bow is held upright in front.
-    if (this.weapon === 'bow' || this.weapon === 'staff' || this.weapon === 'fists') {
+    if (this.weapon === 'bow' || this.weapon === 'staff' || this.weapon === 'fists' || this.weapon === 'tome') {
       this.recoilT = Math.max(0, this.recoilT - dt);
       // Bow and staff kick back; fists jab forward.
       const kick = this.weapon === 'fists' ? this.recoilT * 260 : -this.recoilT * 40;

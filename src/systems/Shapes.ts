@@ -31,6 +31,20 @@ export function shapePoints(shape: ShapeId, r: number): Phaser.Math.Vector2[] | 
   }
 }
 
+function shade(c: number, f: number): number {
+  const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+  const m = (v: number) => Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))));
+  return (m(r) << 16) | (m(g) << 8) | m(b);
+}
+export { shade };
+
+function fillShape(g: Phaser.GameObjects.Graphics, shape: ShapeId, x: number, y: number, r: number): void {
+  const pts = shapePoints(shape, r);
+  if (!pts) g.fillCircle(x, y, r);
+  else g.fillPoints(pts.map((p) => ({ x: p.x + x, y: p.y + y })), true);
+}
+
+/** Flat shape (used for UI previews / tiny particles). */
 export function drawShape(
   g: Phaser.GameObjects.Graphics,
   shape: ShapeId,
@@ -55,6 +69,43 @@ export function drawShape(
   if (outlineWidth > 0) g.strokePoints(moved, true, true);
 }
 
+/** Shaded shape with depth: soft drop shadow, darker lower body, lit core and a specular glint. */
+export function drawShapeDepth(
+  g: Phaser.GameObjects.Graphics,
+  shape: ShapeId,
+  x: number,
+  y: number,
+  r: number,
+  fill: number,
+  outline = 0x000000,
+  outlineWidth = 3,
+): void {
+  // drop shadow
+  g.fillStyle(0x000000, 0.28);
+  fillShape(g, shape, x + r * 0.08, y + r * 0.12, r);
+  // dark base (the "bottom/side" of the solid)
+  g.fillStyle(shade(fill, -0.45), 1);
+  fillShape(g, shape, x, y, r);
+  // main body, shifted up-left so the dark rim shows bottom-right
+  g.fillStyle(fill, 1);
+  fillShape(g, shape, x - r * 0.04, y - r * 0.06, r * 0.9);
+  // lit core
+  g.fillStyle(shade(fill, 0.22), 1);
+  fillShape(g, shape, x - r * 0.12, y - r * 0.16, r * 0.58);
+  g.fillStyle(shade(fill, 0.4), 0.9);
+  fillShape(g, shape, x - r * 0.18, y - r * 0.22, r * 0.32);
+  // specular glint
+  g.fillStyle(0xffffff, 0.75);
+  g.fillEllipse(x - r * 0.32, y - r * 0.38, r * 0.26, r * 0.16);
+  // outline
+  if (outlineWidth > 0) {
+    g.lineStyle(outlineWidth, outline, 1);
+    const pts = shapePoints(shape, r);
+    if (!pts) g.strokeCircle(x, y, r);
+    else g.strokePoints(pts.map((p) => ({ x: p.x + x, y: p.y + y })), true, true);
+  }
+}
+
 /** Bakes a shape into a texture once (cheap to draw thousands of times as sprites). */
 export function shapeTexture(
   scene: Phaser.Scene,
@@ -64,12 +115,12 @@ export function shapeTexture(
   outline = 0x000000,
   outlineWidth = 3,
 ): string {
-  const key = `shape_${shape}_${color.toString(16)}_${r}_${outline.toString(16)}_${outlineWidth}`;
+  const key = `shapeD_${shape}_${color.toString(16)}_${r}_${outline.toString(16)}_${outlineWidth}`;
   if (scene.textures.exists(key)) return key;
-  const pad = outlineWidth + 2;
+  const pad = outlineWidth + 2 + Math.ceil(r * 0.14);
   const size = Math.ceil(r * 2 + pad * 2);
   const g = scene.make.graphics({ x: 0, y: 0 }, false);
-  drawShape(g, shape, size / 2, size / 2, r, color, outline, outlineWidth);
+  drawShapeDepth(g, shape, size / 2, size / 2, r, color, outline, outlineWidth);
   g.generateTexture(key, size, size);
   g.destroy();
   return key;
@@ -147,6 +198,25 @@ export function weaponTexture(scene: Phaser.Scene, weapon: string, tint = 0xe6ec
       g.fillStyle(0xd84315).fillRoundedRect(2, 2, 28, 24, 9);
       g.fillStyle(0xffccbc, 0.6).fillRect(22, 6, 5, 16);
       g.lineStyle(2.5, ink, 0.7).strokeRoundedRect(2, 2, 28, 24, 9);
+      break;
+    }
+    case 'mace': {
+      w = 50; h = 26;
+      g.fillStyle(0x6d4c41).fillRect(0, 11, 34, 5);
+      g.fillStyle(0xffd54f).fillCircle(40, 13, 10);
+      g.fillStyle(0xfff59d).fillCircle(37, 10, 4);
+      g.fillStyle(0xffb300);
+      for (const [px, py] of [[40, 1], [40, 25], [50, 13], [30, 13]] as const) g.fillCircle(px, py, 3);
+      g.lineStyle(1.5, ink, 0.6).strokeCircle(40, 13, 10);
+      break;
+    }
+    case 'tome': {
+      w = 30; h = 34;
+      g.fillStyle(0x4a148c).fillRoundedRect(2, 2, 26, 30, 4);
+      g.fillStyle(0xf3e5f5).fillRect(24, 5, 4, 24);
+      g.fillStyle(0xea80fc).fillCircle(14, 17, 6);
+      g.fillStyle(0x12005e).fillCircle(14, 17, 2.5);
+      g.lineStyle(2, ink, 0.7).strokeRoundedRect(2, 2, 26, 30, 4);
       break;
     }
     case 'bow': {

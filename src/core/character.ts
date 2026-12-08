@@ -20,6 +20,10 @@ export interface Character {
   name: string;
   shape: ShapeId;
   color: number;
+  eyes?: string; // cosmetics (optional on old saves)
+  hat?: string;
+  trim?: number; // outline color
+  accent?: number; // hat / detail color
   classId: string; // starting kit (sets stats and class)
   activeKit?: string; // warriors: weapon currently in hand
   seed: number; // per-character seed for upgrade offers
@@ -35,7 +39,7 @@ export interface Character {
   playSeconds: number;
 }
 
-export function newCharacter(name: string, shape: ShapeId, color: number, classId = 'warrior'): Character {
+export function newCharacter(name: string, shape: ShapeId, color: number, classId = 'warrior', look: { eyes?: string; hat?: string; trim?: number; accent?: number } = {}): Character {
   const now = Date.now();
   return {
     saveVersion: SAVE_VERSION,
@@ -43,6 +47,7 @@ export function newCharacter(name: string, shape: ShapeId, color: number, classI
     name,
     shape,
     color,
+    ...look,
     classId,
     seed: hashSeed(now, Math.random() * 1e9, name),
     level: 1,

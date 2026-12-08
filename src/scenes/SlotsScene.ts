@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { FONT, makeButton, toast } from '../ui/widgets';
 import { SLOT_COUNT, deleteSlot, importCode, loadMeta, loadSlot, saveMeta, saveSlot, SaveCodeError } from '../core/save';
 import { startSession } from '../core/session';
-import { shapeTexture } from '../systems/Shapes';
+import { addHero } from '../systems/Cosmetics';
 import { isStandalone } from '../core/platform';
 import { installPrompt } from '../core/install';
 import { KITS } from '../data/kits';
@@ -46,7 +46,7 @@ export class SlotsScene extends Phaser.Scene {
       g.lineStyle(2, 0x3949ab, 1).strokeRoundedRect(x - cw / 2, y - ch / 2, cw, ch, 18);
       this.add.text(x, y - ch / 2 + 22, `SLOT ${i + 1}`, { fontFamily: FONT, fontSize: '16px', color: '#888' }).setOrigin(0.5);
       if (c) {
-        this.add.image(x, y - ch / 2 + 90, shapeTexture(this, c.shape, c.color, 34, 0x0b0b1a, 3));
+        addHero(this, c, x, y - ch / 2 + 90, 34);
         this.add.text(x, y - ch / 2 + 150, c.name, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#fff' }).setOrigin(0.5);
         this.add
           .text(x, y - ch / 2 + 186, `${classTitle(c)} · ${KITS[c.classId]?.name ?? 'Sword'}\nLevel ${c.level}\nFurthest zone ${c.furthestLevel}`, { fontFamily: FONT, fontSize: '18px', color: '#bbb', align: 'center' })
@@ -94,7 +94,7 @@ export class SlotsScene extends Phaser.Scene {
       this.add.text(x0 + 18, y0 + 12, `SLOT ${i + 1}`, { fontFamily: FONT, fontSize: '16px', color: '#888' });
       const by = y0 + ch - 48;
       if (c) {
-        this.add.image(x0 + 80, y0 + 34 + (ch - 110) / 2, shapeTexture(this, c.shape, c.color, 36, 0x0b0b1a, 3));
+        addHero(this, c, x0 + 80, y0 + 34 + (ch - 110) / 2, 36);
         this.add.text(x0 + 160, y0 + 40, c.name, { fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#fff' });
         this.add.text(x0 + 160, y0 + 84, `${classTitle(c)} · ${KITS[c.classId]?.name ?? 'Sword'}\nLevel ${c.level} · furthest zone ${c.furthestLevel}`, {
           fontFamily: FONT, fontSize: '20px', color: '#bbb', lineSpacing: 4,

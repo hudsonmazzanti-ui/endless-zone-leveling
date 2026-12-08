@@ -240,6 +240,7 @@ export class Enemies {
       if (st.poisonT <= 0) st.poisonStacks = 0;
     }
     if (st.slowT > 0) st.slowT -= dt;
+    if (st.hexT > 0) st.hexT -= dt;
     if (st.pullT > 0 && e.active) {
       st.pullT -= dt;
       const dx = st.pullX - e.x;
